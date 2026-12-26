@@ -1,0 +1,20 @@
+{
+  "name": "multi-hits",
+  "private": true,
+  "packageManager": "pnpm@10.12.3",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "mobile": "pnpm --filter @multi-hits/mobile start",
+    "format": "prettier --write .",
+    "check": "pnpm run \"/^check:/\"",
+    "check:format": "prettier --check .",
+    "check:lint": "pnpm -r lint",
+    "check:types": "pnpm -r typecheck",
+    "check:test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}
