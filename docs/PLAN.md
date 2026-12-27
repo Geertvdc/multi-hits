@@ -105,6 +105,9 @@ Android with Spotify already running and closed. Record:
 - Does the title stay hidden, including on the lock screen and media controls?
 - Can the next song start without another switch?
 
+Status: the iPhone test screen is written but has not run on a phone yet. Steps and results are in
+[playback-test.md](playback-test.md).
+
 Done when results are recorded and we decide whether to continue with the SDK.
 
 ### 2. Game on one phone

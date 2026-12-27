@@ -13,3 +13,6 @@ shows the title. Hiding it by turning the phone face down was rejected as a poor
 - Access is limited to the owner and five added users.
 - Spotify's Developer Policy prohibits games, so access can be revoked. A public release needs
   Spotify's permission or another music source. Playback therefore stays behind one interface.
+- We use the open source wrapper `@wwdrew/expo-spotify-sdk` instead of our own native code. It
+  covers iPhone and Android, but it is a small project, so the version is pinned. Read what changed
+  before upgrading, because it handles the Spotify sign-in.

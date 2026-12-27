@@ -14,6 +14,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@wwdrew/expo-spotify-sdk':
+        specifier: 2.3.2
+        version: 2.3.2(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       expo:
         specifier: ~58.1.5
         version: 58.1.5(@babel/core@7.29.21)(@expo/dom-webview@58.0.2)(react-native@0.88.2(@babel/core@7.29.21)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
@@ -1406,6 +1409,13 @@ packages:
     resolution: {integrity: sha512-DpLMlAqlrk4zBVK3DiDjwKD0oq7pZNy+8BiIBRuByqb6dm5jsdoLMhIiyh/xR7+WejaW/1Ui+XgbgMNa4+zWJg==}
     cpu: [x64]
     os: [win32]
+
+  '@wwdrew/expo-spotify-sdk@2.3.2':
+    resolution: {integrity: sha512-S7iM5n3pi6uRcp2coZOa2FpoQTyljxZrKZOw5+95w280bgN7mPvktzPAjOLpgNVrgEaqYZS9mixMOiwTj3BLSQ==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
+      react-native: '*'
 
   '@xmldom/xmldom@0.8.15':
     resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
@@ -6025,6 +6035,12 @@ snapshots:
 
   '@unrs/resolver-binding-win32-x64-msvc@1.13.0':
     optional: true
+
+  '@wwdrew/expo-spotify-sdk@2.3.2(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      expo: 58.1.5(@babel/core@7.29.21)(@expo/dom-webview@58.0.2)(react-native@0.88.2(@babel/core@7.29.21)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+      react: 19.3.0
+      react-native: 0.88.2(@babel/core@7.29.21)(@types/react@19.3.4)(react@19.3.0)
 
   '@xmldom/xmldom@0.8.15': {}
 

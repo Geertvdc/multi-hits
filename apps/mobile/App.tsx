@@ -1,20 +1,13 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+
+import { PlaybackTestScreen } from './src/playback/PlaybackTestScreen';
+import { spotifyPlayback } from './src/playback/spotify';
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Multi Hits</Text>
+    <>
+      <PlaybackTestScreen playback={spotifyPlayback} />
       <StatusBar style="auto" />
-    </View>
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
