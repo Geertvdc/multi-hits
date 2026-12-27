@@ -101,6 +101,11 @@ export class Room {
   }
 
   join(name: string, canPlayMusic: boolean, connection: Connection, now: number): string {
+    // Someone who left while disconnected could not tell us. In the lobby their name is free again.
+    const ghost = this.players.find(
+      (player) => !player.online && nameKey(player.name) === nameKey(name),
+    );
+    if (ghost && !this.game && this.players.length > 1) this.remove(ghost, now);
     if (this.players.length >= MAX_PLAYERS) throw new RoomError('roomFull');
     if (this.players.some((player) => nameKey(player.name) === nameKey(name))) {
       throw new RoomError('nameTaken');
@@ -152,6 +157,8 @@ export class Room {
         if (this.unsentPlayback.length === 0) this.queuePlayback(this.musicKey ? 'play' : 'stop');
       });
     } else {
+      // Another phone may have taken over the music while this one was away and still playing.
+      if (player.canPlayMusic) this.queuePlayback('stop', player);
       this.update(now);
     }
     return player.id;
@@ -355,6 +362,8 @@ export class Room {
       if (this.musicKey) this.queuePlayback('stop');
       this.jukeboxId = null;
       this.loseJukebox();
+      // Nobody will report that this song plays, so don't let the timer wait for it.
+      this.startTimer(now);
     }
     this.players = this.players.filter((other) => other !== player);
     if (!player.waiting) this.game?.remove(player.id, now);
@@ -402,8 +411,8 @@ export class Room {
     this.game.startTimer(now);
   }
 
-  private queuePlayback(command: 'play' | 'stop'): void {
-    const to = this.jukeboxId === null ? null : this.find(this.jukeboxId)?.connection;
+  private queuePlayback(command: 'play' | 'stop', player = this.jukeboxPlayer()): void {
+    const to = player?.connection;
     if (!to) return;
     const round = this.round();
     const uri = command === 'play' ? this.game?.song().uri : undefined;
@@ -411,6 +420,10 @@ export class Room {
       to,
       message: { type: 'playback', round, command, ...(uri === undefined ? {} : { uri }) },
     });
+  }
+
+  private jukeboxPlayer(): Player | undefined {
+    return this.jukeboxId === null ? undefined : this.find(this.jukeboxId);
   }
 
   private stopMusic(): void {

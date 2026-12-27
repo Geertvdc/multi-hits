@@ -188,7 +188,12 @@ function Room({ client, playback, party }: RoomProps) {
   const over = session !== null && session.endReason !== null;
 
   const othersPlayOn = isHost && session !== null && !over && room.players.length > 1;
-  const leaveGame = () => (othersPlayOn ? setSheet('hostLeaves') : client.leave());
+  // iOS cannot open a sheet while the game's own menu is still closing.
+  const leaveGame = () => {
+    if (!othersPlayOn) client.leave();
+    else if (Platform.OS === 'ios') setTimeout(() => setSheet('hostLeaves'), 500);
+    else setSheet('hostLeaves');
+  };
   const stopForEveryone = (
     <Button
       variant="secondary"

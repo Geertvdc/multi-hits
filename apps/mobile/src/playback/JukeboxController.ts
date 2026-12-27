@@ -142,8 +142,9 @@ export class JukeboxController {
         } else if (uri !== undefined) this.startSong(round, uri);
         return;
       case 'stop':
-        // A late stop for an earlier round must not silence the current one.
-        if (round >= goal.round) this.aim({ ...goal, round, want: 'stop' });
+        // Always obeyed, whatever the round: commands arrive in order, and rounds start again at 0 in
+        // the lobby and at 1 in the next game.
+        this.aim({ ...goal, round, want: 'stop' });
     }
   }
 

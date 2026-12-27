@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -52,6 +52,7 @@ import {
  */
 export default function Gallery() {
   const { view } = useLocalSearchParams<{ view?: string }>();
+  if (!__DEV__) return <Redirect href="/" />;
   if (view === 'game' || view === 'reveal')
     return <ReferenceGame startRevealed={view === 'reveal'} />;
   return <Components />;

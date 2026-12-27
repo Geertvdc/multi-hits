@@ -6,26 +6,26 @@ import { AppText, Button, PlayerRow, Sheet, Timeline } from '../ui';
 import type { Game } from './game';
 import { ranking } from './Results';
 
+const LEAVE_TITLE = 'Leave the game?';
+
 type Props = { game: Game; visible: boolean; onClose: () => void };
 
 /** Scores, everyone's records, and the ways out. */
 export function GameMenu({ game, visible, onClose }: Props) {
   const [leaving, setLeaving] = useState(false);
+  const close = () => {
+    setLeaving(false);
+    onClose();
+  };
   return (
-    <>
-      <Sheet visible={visible && !leaving} title="Scores" onClose={onClose}>
-        <Scores game={game} onLeave={() => setLeaving(true)} onClose={onClose} />
-      </Sheet>
-      <LeaveSheet
-        visible={visible && leaving}
-        sharedDevice={game.sharedDevice}
-        onLeave={game.onLeave}
-        onStay={() => {
-          setLeaving(false);
-          onClose();
-        }}
-      />
-    </>
+    // One sheet for both: iOS cannot open a second one while the first is still closing.
+    <Sheet visible={visible} title={leaving ? LEAVE_TITLE : 'Scores'} onClose={close}>
+      {leaving ? (
+        <LeaveChoice sharedDevice={game.sharedDevice} onLeave={game.onLeave} onStay={close} />
+      ) : (
+        <Scores game={game} onLeave={() => setLeaving(true)} onClose={close} />
+      )}
+    </Sheet>
   );
 }
 
@@ -38,7 +38,15 @@ type LeaveProps = {
 
 export function LeaveSheet({ visible, sharedDevice, onLeave, onStay }: LeaveProps) {
   return (
-    <Sheet visible={visible} title="Leave the game?" onClose={onStay}>
+    <Sheet visible={visible} title={LEAVE_TITLE} onClose={onStay}>
+      <LeaveChoice {...{ sharedDevice, onLeave, onStay }} />
+    </Sheet>
+  );
+}
+
+function LeaveChoice({ sharedDevice, onLeave, onStay }: Omit<LeaveProps, 'visible'>) {
+  return (
+    <>
       <AppText>
         {sharedDevice
           ? 'The game is saved on this phone. You can continue it later.'
@@ -54,7 +62,7 @@ export function LeaveSheet({ visible, sharedDevice, onLeave, onStay }: LeaveProp
         }}
       />
       <Button variant="quiet" label="Keep playing" onPress={onStay} />
-    </Sheet>
+    </>
   );
 }
 

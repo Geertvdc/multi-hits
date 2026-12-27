@@ -108,11 +108,24 @@ describe('commands', () => {
     await flush();
     jukebox.run({ round: 4, command: 'pause' });
     jukebox.run({ round: 4, command: 'resume' });
-    jukebox.run({ round: 4, command: 'stop' });
     await flush();
 
     expect(playback.pause).not.toHaveBeenCalled();
     expect(jukebox.current).toEqual({ round: 5, status: 'playing', problem: null });
+  });
+
+  test('always obeys a stop, also from the lobby, and then plays round 1 of a new game', async () => {
+    jukebox.run({ round: 5, command: 'play', uri: five });
+    await flush();
+    jukebox.run({ round: 0, command: 'stop' });
+    await flush();
+    expect(playback.pause).toHaveBeenCalledTimes(1);
+    expect(jukebox.current).toEqual({ round: 0, status: 'idle', problem: null });
+
+    jukebox.run({ round: 1, command: 'play', uri: four });
+    await flush();
+    expect(playback.play).toHaveBeenLastCalledWith(four, expect.anything());
+    expect(jukebox.current.status).toBe('playing');
   });
 
   test('can rejoin in a paused round and start its song on resume', async () => {

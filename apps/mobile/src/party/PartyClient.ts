@@ -107,6 +107,8 @@ export class PartyClient {
   private room: RoomView | null = null;
   /** Shown at once, so controls do not jump back while the server still has to confirm. */
   private pendingSettings: Settings | null = null;
+  /** Whether they include a new length. If not, the server may pick one that suits the group. */
+  private pendingLength = false;
   private lastPlayback: PlaybackMessage | null = null;
   private lastJukeboxStatus: Extract<ClientMessage, { type: 'jukeboxStatus' }> | null = null;
 
@@ -197,7 +199,12 @@ export class PartyClient {
   }
 
   updateSettings(settings: Settings): void {
+    const before = this.pendingSettings ?? this.room?.settings;
     if (this.send({ type: 'updateSettings', settings })) {
+      this.pendingLength =
+        (this.pendingSettings !== null && this.pendingLength) ||
+        before?.songsToWin !== settings.songsToWin ||
+        before.rounds !== settings.rounds;
       this.pendingSettings = settings;
       this.showRoom();
     }
@@ -382,7 +389,13 @@ export class PartyClient {
       const offset = room.session.serverNow - Date.now();
       this.clockOffset = Math.max(this.clockOffset ?? -Infinity, offset);
     }
-    const { pendingSettings: pending } = this;
+    const { songsToWin, rounds } = room.settings;
+    const pending =
+      this.pendingSettings && !this.pendingLength
+        ? { ...this.pendingSettings, songsToWin, rounds }
+        : this.pendingSettings;
+    // From now on this is what we show and send, so the server's length is not undone by accident.
+    this.pendingSettings = pending;
     if (
       pending &&
       (room.session || room.hostId !== room.you || sameSettings(room.settings, pending))

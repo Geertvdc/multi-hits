@@ -169,6 +169,15 @@ test('shows new settings at once and lets the server have the last word', async 
   expect(refused).toHaveBeenCalledWith('notAllowed');
 });
 
+test('accepts the length that the server picks when the host changes something else', async () => {
+  const { client, socket } = await joined();
+  const { settings } = lobby();
+  client.updateSettings({ ...settings, mode: 'year' });
+  const adjusted = { ...settings, mode: 'year' as const, rounds: settings.rounds - 2 };
+  socket().receive({ type: 'room', room: lobby({ settings: adjusted }) });
+  expect(client.getSnapshot().room?.settings).toEqual(adjusted);
+});
+
 test('checks the connection when the phone wakes up', async () => {
   const { client, sockets, socket, wake } = await joined();
   wake();

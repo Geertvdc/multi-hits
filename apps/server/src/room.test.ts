@@ -348,4 +348,39 @@ describe('Room', () => {
       expect(wins()).toEqual([0]);
     });
   });
+
+  it('silences a phone that missed that another one took over the music', () => {
+    const ann = enter('Ann');
+    let phone = enter('Bo', true);
+    const other = enter('Cy', true);
+    say(ann, settings({ mode: 'year' }));
+    say(ann, { type: 'start' });
+    expect(phone.playback.at(-1)!.command).toBe('play');
+    drop(phone);
+    say(ann, { type: 'setJukebox', playerId: other.id });
+    phone = back(phone);
+    expect(phone.playback).toEqual([{ type: 'playback', round: 1, command: 'stop' }]);
+    expect(other.playback.at(-1)!.command).toBe('play');
+  });
+
+  it('starts the timer when the jukebox leaves before its song plays', () => {
+    const ann = enter('Ann');
+    const phone = enter('Bo', true);
+    enter('Cy');
+    say(ann, settings({ mode: 'year', answerSeconds: 30 }));
+    say(ann, { type: 'start' });
+    expect(ann.room.session!.deadlineAt).toBeNull();
+    say(phone, { type: 'leave' });
+    expect(ann.room.session!.deadlineAt).toBe(now + 30_000);
+  });
+
+  it('gives the name of someone who is gone to a newcomer, but only in the lobby', () => {
+    const ann = enter('Ann');
+    const bo = enter('Bo');
+    drop(bo);
+    expect(() => enter('Bo')).toThrow(RoomError);
+    wait(OFFLINE);
+    enter('bo');
+    expect(ann.room.players.map(({ name }) => name)).toEqual(['Ann', 'bo']);
+  });
 });
