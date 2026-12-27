@@ -81,8 +81,8 @@ currentSong(session): Song                               // for the jukebox only
 
 ## Steps
 
-Status, 2026-12-27: all steps are done, tested in browsers. Not checked yet: anything on a real phone,
-and large system text.
+Status, 2026-12-27: all steps are done, tested in browsers. The iPhone app
+compiles in Xcode. Not checked yet: anything on a real phone, Android, and large system text.
 
 0. **Foundation.** Contracts, packages, all dependencies, configuration for web and local network.
 1. **Song list.** Years written by hand and checked with Wikidata; where they differ, decided by hand. Tests for every song. `countSongs`,
