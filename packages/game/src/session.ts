@@ -1,0 +1,315 @@
+import type { Song } from '@multi-hits/catalog';
+
+import { GameError } from './errors';
+import { allowedActions, refusal } from './permissions';
+import { finish, reveal } from './reveal';
+import { MAX_TOKENS, STARTING_TOKENS } from './rules';
+import {
+  canAnswer,
+  EMPTY_ROUND,
+  findPlayer,
+  freeSlots,
+  isAbsent,
+  isOver,
+  ownersOf,
+  type Session,
+  type SessionPlayer,
+  type ViewContext,
+} from './state';
+import { LIMITS, type Action, type PlayerSeat, type Settings } from './types';
+
+/** Years that can be guessed in Closest year. */
+export const GUESS_YEARS = { min: 1900, max: 2100 } as const;
+const MIN_CHALLENGE_SECONDS = 15;
+
+export interface NewSessionOptions {
+  readonly settings: Settings;
+  /** In playing order. The first one starts. */
+  readonly seats: readonly PlayerSeat[];
+  /** Already filtered, and in the order in which they will be played. */
+  readonly songs: readonly Song[];
+  readonly now: number;
+  /** Not used yet: all chance is in the order of `songs`. */
+  readonly random?: () => number;
+}
+
+export function createSession({ settings, seats, songs, now }: NewSessionOptions): Session {
+  requireSettings(settings);
+  const { min, max } = LIMITS.players[settings.mode];
+  const ids = new Set(seats.map(({ id }) => id));
+  if (seats.length < min || seats.length > max || ids.size !== seats.length) {
+    throw new GameError('invalidPlayers');
+  }
+
+  const isTimeline = settings.mode === 'timeline';
+  const players = seats.map(({ id, name, favourites = [] }, index): SessionPlayer => {
+    const starter = isTimeline ? songs[index] : undefined;
+    return {
+      id,
+      name,
+      favourites,
+      tokens: isTimeline ? STARTING_TOKENS : 0,
+      timeline: starter ? [starter] : [],
+      points: 0,
+      offlineSince: null,
+    };
+  });
+  const undealt = isTimeline ? songs.slice(players.length) : songs;
+  const playable =
+    settings.mode === 'whose'
+      ? undealt.filter((song) => ownersOf(players, song).length > 0)
+      : undealt;
+  const [song, ...deck] = playable;
+  if (!song) throw new GameError('notEnoughSongs');
+
+  return settle(
+    {
+      ...EMPTY_ROUND,
+      settings,
+      players,
+      round: 1,
+      turn: 1,
+      song,
+      deck,
+      discarded: [],
+      activePlayerId: isTimeline ? players[0]!.id : null,
+      winnerIds: [],
+      endReason: null,
+    },
+    now,
+  );
+}
+
+/** `actorId` is null when someone who does not play acts, such as a host who joined too late. */
+export function applyAction(
+  before: Session,
+  actorId: string | null,
+  action: Action,
+  context: ViewContext,
+): Session {
+  const { now } = context;
+  const session = settle(before, now);
+  if (!allowedActions(session, actorId, context).includes(action.type)) {
+    throw refusal(session, actorId, action.type);
+  }
+  return settle(perform(session, actorId, action, now), now);
+}
+
+function perform(session: Session, actorId: string | null, action: Action, now: number): Session {
+  // Actions that need a player are only allowed when `actorId` is one.
+  const playerId = actorId ?? '';
+  switch (action.type) {
+    case 'place':
+      requireAnswer(freeSlots(session).includes(action.slot));
+      return {
+        ...session,
+        phase: 'challenging',
+        placement: action.slot,
+        deadlineAt: challengeDeadline(session.settings, now),
+      };
+    case 'challenge':
+      requireAnswer(freeSlots(session).includes(action.slot));
+      return {
+        ...session,
+        players: changeTokens(session.players, [playerId], -1),
+        challenges: [...session.challenges, { playerId, slot: action.slot }],
+      };
+    case 'pass':
+      return { ...session, passed: [...session.passed, playerId] };
+    case 'guessYear': {
+      const { year } = action;
+      requireAnswer(Number.isInteger(year) && year >= GUESS_YEARS.min && year <= GUESS_YEARS.max);
+      return { ...session, answers: [...session.answers, { playerId, answer: year }] };
+    }
+    case 'guessOwner':
+      requireAnswer(findPlayer(session, action.playerId) !== undefined);
+      return { ...session, answers: [...session.answers, { playerId, answer: action.playerId }] };
+    case 'reveal':
+      return reveal(session);
+    case 'awardBonus':
+      return {
+        ...session,
+        players: changeTokens(session.players, [session.activePlayerId!], 1),
+        bonusAwarded: true,
+      };
+    case 'next':
+      return drawSong({ ...session, turn: session.turn + 1, activePlayerId: upNext(session, now) });
+    case 'skipSong':
+      return replaceSong(session);
+  }
+}
+
+/** Reveals when the time is up or nobody is left to wait for. Call it about every second. */
+export function tick(session: Session, now: number): Session {
+  return settle(session, now);
+}
+
+export function setOnline(
+  before: Session,
+  playerId: string,
+  online: boolean,
+  now: number,
+): Session {
+  const session = settle(before, now);
+  const player = findPlayer(session, playerId);
+  if (!player || (player.offlineSince === null) === online) return session;
+  return changePlayer(session, playerId, { offlineSince: online ? null : now });
+}
+
+/** For a player who leaves for good. Once the game is over, the final standing stays as it is. */
+export function removePlayer(before: Session, playerId: string, now: number): Session {
+  const session = settle(before, now);
+  const index = session.players.findIndex(({ id }) => id === playerId);
+  if (index === -1) return session;
+  if (isOver(session)) return setOnline(session, playerId, false, now);
+  return settle(withoutPlayer(session, index, now), now);
+}
+
+function withoutPlayer(before: Session, index: number, now: number): Session {
+  const leaver = before.players[index]!;
+  const isOther = ({ playerId }: { readonly playerId: string }) => playerId !== leaver.id;
+  const wasActive = before.activePlayerId === leaver.id;
+  const players = before.players.filter(({ id }) => id !== leaver.id);
+  const isPlayable = (song: Song) =>
+    before.settings.mode !== 'whose' || ownersOf(players, song).length > 0;
+
+  const session: Session = {
+    ...before,
+    players,
+    deck: before.deck.filter(isPlayable),
+    discarded: [
+      ...before.discarded,
+      ...leaver.timeline,
+      ...before.deck.filter((song) => !isPlayable(song)),
+    ],
+    activePlayerId: wasActive ? null : before.activePlayerId,
+    nextPlayerId:
+      wasActive || before.nextPlayerId === leaver.id
+        ? before.players[(index + 1) % before.players.length]!.id
+        : before.nextPlayerId,
+    challenges: before.challenges.filter(isOther),
+    passed: before.passed.filter((id) => id !== leaver.id),
+    // Whoever pointed at the leaver may answer again.
+    answers:
+      before.phase === 'revealed'
+        ? before.answers.filter(isOther)
+        : before.answers.filter((entry) => isOther(entry) && entry.answer !== leaver.id),
+    results: before.results.filter(isOther),
+    songWinnerId: before.songWinnerId === leaver.id ? null : before.songWinnerId,
+    ownerIds: before.ownerIds.filter((id) => id !== leaver.id),
+  };
+
+  if (players.length < LIMITS.players[session.settings.mode].min) {
+    return finish(session, 'tooFewPlayers');
+  }
+  if (session.phase === 'revealed') {
+    return session.deck.length === 0 ? finish(session, 'songsOut') : session;
+  }
+  if (wasActive) return replaceSong({ ...session, activePlayerId: upNext(session, now) });
+  return isPlayable(session.song) ? session : replaceSong(session);
+}
+
+/** Starts the time to answer. Call it when the music really plays; repeating it does no harm. */
+export function startTimer(session: Session, now: number): Session {
+  const { answerSeconds } = session.settings;
+  if (
+    isOver(session) ||
+    session.phase !== 'answering' ||
+    session.deadlineAt !== null ||
+    answerSeconds === null
+  ) {
+    return session;
+  }
+  return { ...session, deadlineAt: now + answerSeconds * 1000 };
+}
+
+/** The secret song. Only for the phone that plays the music. */
+export const currentSong = (session: Session): Song => session.song;
+
+/**
+ * Everything that happens by itself. It runs before each action too, so an answer that arrives after
+ * the deadline is late even when the clock has not ticked yet.
+ */
+export function settle(session: Session, now: number): Session {
+  if (isOver(session) || session.phase === 'revealed') return session;
+  const isLate = session.deadlineAt !== null && now >= session.deadlineAt;
+  const isWaiting = session.players.some(
+    (player) => canAnswer(session, player) && !isAbsent(player, now),
+  );
+  return isLate || !isWaiting ? reveal(session) : session;
+}
+
+/** The next player in turn. Players who have been away for a while are passed over. */
+function upNext(session: Session, now: number): string | null {
+  if (session.settings.mode !== 'timeline') return null;
+  const { players, activePlayerId, nextPlayerId } = session;
+  const start =
+    nextPlayerId === null
+      ? players.findIndex(({ id }) => id === activePlayerId) + 1
+      : players.findIndex(({ id }) => id === nextPlayerId);
+  const order = [...players.slice(start), ...players.slice(0, start)];
+  return (order.find((player) => !isAbsent(player, now)) ?? order[0]!).id;
+}
+
+function drawSong(session: Session): Session {
+  const [song, ...deck] = session.deck;
+  return { ...session, ...EMPTY_ROUND, round: session.round + 1, song: song!, deck };
+}
+
+/** Swaps an unrevealed song for the next one. Bets are paid back. */
+function replaceSong(session: Session): Session {
+  const refunded: Session = {
+    ...session,
+    ...EMPTY_ROUND,
+    players: changeTokens(
+      session.players,
+      session.challenges.map(({ playerId }) => playerId),
+      1,
+    ),
+  };
+  if (session.deck.length === 0) return finish(refunded, 'songsOut');
+  return drawSong({ ...refunded, discarded: [...session.discarded, session.song] });
+}
+
+function challengeDeadline({ answerSeconds }: Settings, now: number): number | null {
+  if (answerSeconds === null) return null;
+  return now + Math.max(MIN_CHALLENGE_SECONDS, answerSeconds / 2) * 1000;
+}
+
+function changePlayer(session: Session, id: string, change: Partial<SessionPlayer>): Session {
+  return {
+    ...session,
+    players: session.players.map((player) =>
+      player.id === id ? { ...player, ...change } : player,
+    ),
+  };
+}
+
+function changeTokens(
+  players: readonly SessionPlayer[],
+  ids: readonly string[],
+  change: number,
+): SessionPlayer[] {
+  return players.map((player) =>
+    ids.includes(player.id)
+      ? { ...player, tokens: Math.min(MAX_TOKENS, player.tokens + change) }
+      : player,
+  );
+}
+
+function requireAnswer(isPossible: boolean): void {
+  if (!isPossible) throw new GameError('invalidAnswer');
+}
+
+function requireSettings({ mode, songsToWin, rounds, answerSeconds }: Settings): void {
+  const fits = (value: number, { min, max }: { min: number; max: number }) =>
+    Number.isInteger(value) && value >= min && value <= max;
+  if (
+    !Object.hasOwn(LIMITS.players, mode) ||
+    !fits(songsToWin, LIMITS.songsToWin) ||
+    !fits(rounds, LIMITS.rounds) ||
+    ![30, 60, null].includes(answerSeconds)
+  ) {
+    throw new GameError('invalidSettings');
+  }
+}

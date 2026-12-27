@@ -65,7 +65,10 @@ export type EndReason = 'target' | 'rounds' | 'songsOut' | 'tooFewPlayers';
 /** Everything one viewer may know. Holds nothing about the song until it is revealed. */
 export interface SessionView {
   readonly settings: Settings;
+  /** Goes up with every new song, also when a song is replaced. Use it to recognise late messages. */
   readonly round: number;
+  /** The round to show to people. A replaced song keeps its number, so it fits `settings.rounds`. */
+  readonly turn: number;
   readonly songsLeft: number;
   readonly phase: 'answering' | 'challenging' | 'revealed';
   /** The viewer, or null when someone who does not play is looking. */
