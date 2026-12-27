@@ -14,7 +14,7 @@ Expo app for iOS and Android. The root `AGENTS.md` also applies.
 - The app identifier `com.geertvdc.multihits` and the scheme `multihits` must match the
   Spotify app registration. Changing one side alone breaks sign-in.
 - Spotify needs a real phone build (`pnpm --filter @multi-hits/mobile ios --device`); it cannot run
-  in Expo Go or a simulator. Only `src/playback/spotify.ts` may import the Spotify package.
+  in Expo Go or a simulator. Only files in `src/playback` may import the Spotify package.
 - After changing dependencies, run `npx expo-doctor` here.
 
 <!-- BEGIN EXPO AGENT CLI MANAGED BLOCK -->

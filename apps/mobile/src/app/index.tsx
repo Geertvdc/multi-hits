@@ -1,5 +1,7 @@
-import { Text } from 'react-native';
+import { HomeScreen } from '../home';
+import { useSavedLocalGame } from '../local/savedGame';
 
 export default function Home() {
-  return <Text>Multi Hits</Text>;
+  const { summary } = useSavedLocalGame();
+  return <HomeScreen saved={summary === null ? null : { summary }} />;
 }

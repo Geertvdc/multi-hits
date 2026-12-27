@@ -1,0 +1,88 @@
+import { LIMITS, MAX_TOKENS, STARTING_TOKENS, yearPoints, type Mode } from '@multi-hits/game';
+import type { ReactNode } from 'react';
+
+import {
+  BettingPicture,
+  GapPicture,
+  OwnerScorePicture,
+  PickingPicture,
+  PointsPicture,
+  RecordPicture,
+  WhosePicture,
+  YearPicture,
+} from './pictures';
+
+export type Step = { title: string; text: string; picture: ReactNode };
+export type Guide = { name: string; players: string; steps: readonly Step[]; winning: string };
+
+const count = (mode: Mode) => `${LIMITS.players[mode].min} to ${LIMITS.players[mode].max} players`;
+const { min, max } = LIMITS.favourites;
+
+export const guides: Record<Mode, Guide> = {
+  timeline: {
+    name: 'Timeline',
+    players: count('timeline'),
+    steps: [
+      {
+        title: 'Listen',
+        text: `One phone plays a hit, without a title or a year. You start with one record and ${STARTING_TOKENS} tokens.`,
+        picture: <RecordPicture />,
+      },
+      {
+        title: 'Find its place',
+        text: 'Your turn? Tap the gap where the song belongs between your records. Get it right and the record is yours.',
+        picture: <GapPicture />,
+      },
+      {
+        title: 'Bet against it',
+        text: `Not your turn? Bet a token on another gap. If the player is wrong and you are right, you win the record. Naming the artist and title earns the player a token, up to ${MAX_TOKENS}.`,
+        picture: <BettingPicture />,
+      },
+    ],
+    winning: 'The first to collect enough records wins. The host chooses how many.',
+  },
+  year: {
+    name: 'Closest year',
+    players: count('year'),
+    steps: [
+      {
+        title: 'Listen',
+        text: 'One phone plays a hit, without a title or a year. Everyone guesses the same song.',
+        picture: <RecordPicture />,
+      },
+      {
+        title: 'Guess the year',
+        text: 'When did it first come out? Set the dial and lock it in. Nobody sees your guess until the reveal.',
+        picture: <YearPicture />,
+      },
+      {
+        title: 'Closer is better',
+        text: `${yearPoints(0, 0)} points for the exact year, ${yearPoints(1, 0)} if you are 1 year off, ${yearPoints(3, 0)} for up to 3 years and ${yearPoints(5, 0)} for up to 5.`,
+        picture: <PointsPicture />,
+      },
+    ],
+    winning: 'Most points after the last round wins. The host chooses the number of rounds.',
+  },
+  whose: {
+    name: 'Whose song?',
+    players: `${count('whose')}, each on their own screen`,
+    steps: [
+      {
+        title: 'Pick your favourites',
+        text: `Choose ${min} to ${max} songs you love before the game. The others only see how many you picked.`,
+        picture: <PickingPicture />,
+      },
+      {
+        title: 'Guess whose it is',
+        text: 'One of those songs plays. Everyone picks a player. Is it yours? Guess along, so you don’t give it away.',
+        picture: <WhosePicture />,
+      },
+      {
+        title: 'Know your friends',
+        text: 'Right guess: 2 points. Your own song: 2 points if some of the others find you, but not all of them.',
+        picture: <OwnerScorePicture />,
+      },
+    ],
+    winning: 'Most points after the last round wins. So pick songs that make them doubt.',
+  },
+};

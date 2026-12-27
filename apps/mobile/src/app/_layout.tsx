@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AppSettingsProvider } from '../settings';
 import { colours } from '../theme';
 import { useAppFonts } from '../theme/useAppFonts';
 import { installWebStyles } from '../theme/webStyles';
@@ -25,15 +26,17 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colours.background }}>
       <SafeAreaProvider>
-        <ToastProvider>
-          <StatusBar style="light" />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colours.background },
-            }}
-          />
-        </ToastProvider>
+        <AppSettingsProvider>
+          <ToastProvider>
+            <StatusBar style="light" />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colours.background },
+              }}
+            />
+          </ToastProvider>
+        </AppSettingsProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

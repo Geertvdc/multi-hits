@@ -6,6 +6,7 @@ export function installWebStyles(): void {
   style.textContent = `
     html, body { background: #14110F; color-scheme: dark; overscroll-behavior: none; }
     :focus-visible { outline: 3px solid #FFD23F !important; outline-offset: 3px; }
+    input:focus-visible { outline: none !important; }
     :focus:not(:focus-visible) { outline: none; }
     * { scrollbar-width: thin; scrollbar-color: #4A4038 transparent; -webkit-tap-highlight-color: transparent; }
   `;

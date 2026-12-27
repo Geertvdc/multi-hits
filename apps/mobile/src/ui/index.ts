@@ -21,6 +21,7 @@ export * from './Sheet';
 export * from './Sleeve';
 export * from './Spinner';
 export * from './Stepper';
+export * from './Tactile';
 export * from './TextField';
 export * from './Timeline';
 export * from './timelineSlots';

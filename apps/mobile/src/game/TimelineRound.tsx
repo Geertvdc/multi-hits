@@ -1,0 +1,328 @@
+import { MAX_TOKENS } from '@multi-hits/game';
+import { useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { space } from '../theme';
+import {
+  AppText,
+  Button,
+  gapLabel,
+  PlayerBadge,
+  RecordStage,
+  Segmented,
+  Timeline,
+  type TimelineMarker,
+} from '../ui';
+import { Frame, Note, Outcome, PlayerTile, Progress, useStageSize, waitingLabel } from './Frame';
+import { type Game, lowerFirst, useStatePer } from './game';
+import { Reveal } from './Reveal';
+import { yearsBeforeReveal } from './wording';
+
+type Props = { game: Game; onShowResults: (() => void) | undefined };
+
+export function TimelineRound({ game, onShowResults }: Props) {
+  const { phase } = game.view;
+  if (!game.active && phase !== 'revealed') return null;
+  if (phase === 'revealed') return <Answer game={game} onShowResults={onShowResults} />;
+  // The first two moments share a component, so the record keeps turning.
+  return <Question game={game} />;
+}
+
+const costOf = (tokens: number) =>
+  tokens === 1 ? 'your last token' : `1 of your ${tokens} tokens`;
+
+function Question({ game }: { game: Game }) {
+  const { view, can, isYou, whose, identity, paused, send, sendAs, sharedDevice, playing } = game;
+  const active = game.active!;
+  const isBetting = view.phase === 'challenging';
+  const moment = `${view.round}-${view.phase}`;
+  const [slot, setSlot] = useStatePer<number | null>(moment, null);
+  const [bettorId, setBettorId] = useStatePer<string | null>(moment, null);
+  const stage = useStageSize(isBetting ? 210 : 300);
+  const sideButton = useWindowDimensions().width < 360 ? 'medium' : 'large';
+  const [shelf, setShelf] = useState<'theirs' | 'mine'>('theirs');
+
+  const years = active.timeline.map(({ year }) => year);
+  const placing = can('place');
+  const betting = can('challenge');
+  /** On a shared phone the others call out, and whoever holds the phone taps for them. */
+  const callingOut = isBetting && sharedDevice && sendAs !== undefined;
+  const bettors = callingOut ? view.players.filter(({ answered }) => !answered) : [];
+  const bettor = bettors.find(({ id }) => id === bettorId);
+
+  // `openSlots` is about the viewer. Whoever holds the phone placed the song and cannot bet, so for
+  // the others we show the gaps that are still free.
+  const taken = [view.placement, ...view.challenges.map((challenge) => challenge.slot)];
+  const openSlots = paused
+    ? []
+    : bettor
+      ? Array.from({ length: years.length + 1 }, (_, index) => index).filter(
+          (index) => !taken.includes(index),
+        )
+      : view.openSlots;
+  const chosen = slot !== null && openSlots.includes(slot) ? slot : null;
+  const claim = chosen === null ? null : gapLabel(years, chosen);
+  const placed = view.placement === null ? null : gapLabel(years, view.placement);
+
+  const markers: TimelineMarker[] = isBetting
+    ? [
+        ...(view.placement === null
+          ? []
+          : [{ ...identity(active.id), slot: view.placement, kind: 'placement' as const }]),
+        ...view.challenges.map((bet) => ({
+          ...identity(bet.playerId),
+          slot: bet.slot,
+          kind: 'challenge' as const,
+        })),
+      ]
+    : [];
+
+  const canLookAtOwn =
+    !sharedDevice && !placing && !betting && game.you !== undefined && !isYou(active.id);
+  const showsOwn = canLookAtOwn && shelf === 'mine';
+  const pick = placing || betting || bettor !== undefined ? setSlot : undefined;
+
+  const question = placing
+    ? 'Where\ndoes\nit go?'
+    : isBetting
+      ? 'Right\nor\nwrong?'
+      : 'What\ndo you\nthink?';
+
+  const revealNow = can('reveal') && (
+    <Button
+      size={callingOut ? 'large' : 'medium'}
+      variant={callingOut ? 'primary' : 'secondary'}
+      label={callingOut ? 'Reveal the answer' : 'Reveal now'}
+      disabled={paused}
+      onPress={() => send({ type: 'reveal' })}
+    />
+  );
+
+  let footer;
+  if (placing) {
+    footer = (
+      <Button
+        size="large"
+        label={claim === null ? 'Pick a gap' : 'Place it here'}
+        accessibilityHint={claim ?? undefined}
+        disabled={chosen === null || paused}
+        onPress={() => chosen !== null && send({ type: 'place', slot: chosen })}
+      />
+    );
+  } else if (betting) {
+    footer = (
+      <>
+        <Note>
+          {chosen === null
+            ? `Does it go elsewhere? Tap another gap to bet ${costOf(game.you!.tokens)}.`
+            : `This costs ${costOf(game.you!.tokens)}. If you are right, the record is yours.`}
+        </Note>
+        <View style={styles.buttons}>
+          <Button
+            style={styles.flex}
+            size={sideButton}
+            variant="secondary"
+            label="Pass"
+            accessibilityHint="You leave it at this and keep your tokens"
+            disabled={paused}
+            onPress={() => send({ type: 'pass' })}
+          />
+          <Button
+            style={styles.wide}
+            size="large"
+            label="Bet 1 token"
+            accessibilityHint={claim ?? 'Pick a gap first'}
+            disabled={chosen === null || paused}
+            onPress={() => chosen !== null && send({ type: 'challenge', slot: chosen })}
+          />
+        </View>
+      </>
+    );
+  } else if (bettor) {
+    footer = (
+      <View style={styles.buttons}>
+        <Button
+          style={styles.flex}
+          size={sideButton}
+          variant="secondary"
+          label="Back"
+          accessibilityHint="Makes no bet"
+          onPress={() => setBettorId(null)}
+        />
+        <Button
+          style={styles.wide}
+          size="large"
+          label={chosen === null ? 'Pick a gap' : 'Bet 1 token'}
+          accessibilityHint={claim === null ? undefined : `${bettor.name}, ${claim}`}
+          disabled={chosen === null || paused}
+          onPress={() => {
+            if (chosen === null) return;
+            sendAs?.(bettor.id, { type: 'challenge', slot: chosen });
+            setBettorId(null);
+          }}
+        />
+      </View>
+    );
+  } else if (callingOut) {
+    footer = revealNow;
+  } else {
+    footer = (
+      <>
+        <Note>
+          {isBetting ? waitingLabel(game) : `${active.name} is looking for the right gap`}
+        </Note>
+        {revealNow}
+      </>
+    );
+  }
+
+  return (
+    <Frame game={game} footer={footer}>
+      <RecordStage playing={playing} question={question} claim={claim ?? placed} maxSize={stage} />
+
+      {isBetting && placed !== null && (
+        <View style={styles.group}>
+          <View style={styles.claim}>
+            <PlayerBadge {...identity(active.id)} size="s" />
+            <AppText variant="strong" style={styles.flex}>
+              {isYou(active.id) ? 'You say' : `${active.name} says`} {lowerFirst(placed)}.
+            </AppText>
+          </View>
+          {bettors.length > 0 && (
+            <>
+              <AppText variant="small" tone="muted">
+                {bettor
+                  ? `${bettor.name}, tap another gap. The bet costs ${costOf(bettor.tokens)}. If you are right, you win the record.`
+                  : 'Does anyone disagree? Tap your name to bet 1 token.'}
+              </AppText>
+              <View
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Who bets?"
+                style={styles.tiles}
+              >
+                {(bettor ? [bettor] : bettors).map(({ id }) => (
+                  <PlayerTile
+                    key={id}
+                    game={game}
+                    playerId={id}
+                    small
+                    selected={id === bettor?.id}
+                    disabled={paused}
+                    onPress={() => setBettorId(id === bettor?.id ? null : id)}
+                  />
+                ))}
+              </View>
+            </>
+          )}
+        </View>
+      )}
+
+      {isBetting && !callingOut && !betting && view.players.length > 2 && (
+        <Progress game={game} title="Ready" />
+      )}
+
+      <View style={styles.group}>
+        {canLookAtOwn && (
+          <Segmented
+            label="Whose records to show"
+            value={shelf}
+            options={[
+              { value: 'theirs', label: whose(active.id) },
+              { value: 'mine', label: 'Yours' },
+            ]}
+            onChange={setShelf}
+          />
+        )}
+        {showsOwn ? (
+          <Timeline key="mine" label="Your records" songs={game.you!.timeline} />
+        ) : (
+          <Timeline
+            key="theirs"
+            label={`${whose(active.id)} records`}
+            songs={active.timeline}
+            openSlots={openSlots}
+            selectedSlot={chosen}
+            onSelectSlot={pick}
+            markers={markers}
+          />
+        )}
+      </View>
+    </Frame>
+  );
+}
+
+function Answer({ game, onShowResults }: Props) {
+  const { view, can, send, paused, isYou, nameOf, whose, player } = game;
+  const winner = player(view.songWinnerId);
+  const shelfOf = winner ?? game.active;
+  const years = yearsBeforeReveal(game);
+  const bets = view.results.filter(({ playerId }) => playerId !== view.activePlayerId);
+  const hasRoom = game.active !== undefined && game.active.tokens < MAX_TOKENS;
+
+  const bonus = view.bonusAwarded ? (
+    <Note>
+      {isYou(view.activePlayerId) ? 'You earned' : `${nameOf(view.activePlayerId)} earned`} a token
+      for the artist and title
+    </Note>
+  ) : (
+    can('awardBonus') &&
+    hasRoom && (
+      <Button
+        variant="secondary"
+        icon="plus"
+        label="Named the artist and title"
+        accessibilityHint={`Gives ${nameOf(view.activePlayerId)} 1 token`}
+        disabled={paused}
+        onPress={() => send({ type: 'awardBonus' })}
+      />
+    )
+  );
+
+  return (
+    <Reveal game={game} onShowResults={onShowResults} extra={bonus}>
+      {bets.length > 0 && (
+        <View>
+          {bets.map(({ playerId, answer, correct }) => {
+            const place = typeof answer === 'number' ? gapLabel(years, answer) : 'No bet';
+            const won = playerId === view.songWinnerId;
+            return (
+              <Outcome
+                key={playerId}
+                game={game}
+                playerId={playerId}
+                detail={`Bet on ${lowerFirst(place)}`}
+                gained={won ? 'Wins it' : '−1 token'}
+                tone={won ? 'good' : 'bad'}
+                spoken={`${isYou(playerId) ? 'You' : nameOf(playerId)} bet on ${lowerFirst(place)}. ${
+                  won
+                    ? 'Wins the record.'
+                    : `${correct ? 'Also right, but too late. ' : ''}Loses 1 token.`
+                }`}
+              />
+            );
+          })}
+        </View>
+      )}
+      {shelfOf && (
+        <Timeline
+          label={`${whose(shelfOf.id)} records`}
+          songs={shelfOf.timeline}
+          highlightId={winner ? view.song?.id : undefined}
+        />
+      )}
+    </Reveal>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  wide: { flex: 2 },
+  buttons: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  group: { gap: space.s },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  claim: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+  },
+});
