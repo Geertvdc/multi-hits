@@ -9,6 +9,7 @@ import {
   Outcome,
   PlayerTile,
   Progress,
+  useIsShort,
   useStageSize,
   waitingLabel,
 } from './Frame';
@@ -87,6 +88,7 @@ function Question({ game }: { game: Game }) {
 
 function Answer({ game, onShowResults }: Props) {
   const { view, isYou, nameOf, player, identity } = game;
+  const short = useIsShort();
   const order = [...view.results].sort((a, b) => b.points - a.points);
 
   return (
@@ -96,15 +98,11 @@ function Answer({ game, onShowResults }: Props) {
       headline={
         <View style={styles.group}>
           <Headline {...whoseVerdict(game)} />
-          {view.ownerIds.length > 0 && (
+          {/* A single owner already has a badge in the list below. */}
+          {view.ownerIds.length > 1 && !short && (
             <View style={styles.owners}>
               {view.ownerIds.map((id) => (
-                <View key={id} style={styles.owner}>
-                  <PlayerBadge {...identity(id)} size={view.ownerIds.length > 2 ? 'm' : 'l'} />
-                  <AppText variant="heading" numberOfLines={1}>
-                    {isYou(id) ? 'You' : nameOf(id)}
-                  </AppText>
-                </View>
+                <PlayerBadge key={id} {...identity(id)} />
               ))}
             </View>
           )}
@@ -140,6 +138,5 @@ function Answer({ game, onShowResults }: Props) {
 const styles = StyleSheet.create({
   group: { gap: space.s },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  owners: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m },
-  owner: { flexDirection: 'row', alignItems: 'center', gap: space.s, flexShrink: 1 },
+  owners: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
 });

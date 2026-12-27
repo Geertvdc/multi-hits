@@ -2,7 +2,17 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { Button, PlayerRow, RoomCode, Sleeve, Stepper, Timeline, YearDial } from '.';
+import {
+  Button,
+  Chip,
+  PlayerRow,
+  RoomCode,
+  Segmented,
+  Sleeve,
+  Stepper,
+  Timeline,
+  YearDial,
+} from '.';
 
 const songs = [
   { id: 'a', year: 1967, title: 'Respect', artist: 'Aretha Franklin' },
@@ -112,4 +122,33 @@ test('screen readers hear everything about a player, a code spelled out, and no 
   ).toBeOnTheScreen();
   expect(screen.getByLabelText('Room code: B, K, M, X')).toBeOnTheScreen();
   expect(screen.getByLabelText('Hidden record')).toBeOnTheScreen();
+});
+
+test('the space bar chooses, once per press', async () => {
+  const onChip = jest.fn();
+  const onSegment = jest.fn();
+  await render(
+    <>
+      <Chip label="Rock" selected={false} onPress={onChip} />
+      <Segmented
+        label="Game"
+        value="a"
+        options={[
+          { value: 'a', label: 'One' },
+          { value: 'b', label: 'Two' },
+        ]}
+        onChange={onSegment}
+      />
+    </>,
+  );
+  const preventDefault = jest.fn();
+  const type = (element: ReturnType<typeof screen.getByRole>, key: string, repeat = false) =>
+    fireEvent(element, 'keyDown', { nativeEvent: { key, repeat }, preventDefault });
+  await type(screen.getByRole('checkbox', { name: 'Rock' }), ' ');
+  await type(screen.getByRole('checkbox', { name: 'Rock' }), ' ', true);
+  await type(screen.getByRole('checkbox', { name: 'Rock' }), 'a');
+  await type(screen.getByRole('radio', { name: 'Two' }), ' ');
+  expect(onChip).toHaveBeenCalledTimes(1);
+  expect(onSegment).toHaveBeenCalledWith('b');
+  expect(preventDefault).toHaveBeenCalledTimes(3);
 });

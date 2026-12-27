@@ -1,17 +1,14 @@
-import { useEffect, useEffectEvent } from 'react';
 import { View } from 'react-native';
 
 import { decadeTheme } from '../theme';
 import { AppText, Button, RecordStage, YearDial } from '../ui';
-import { Frame, Note, Outcome, Progress, useStageSize, waitingLabel } from './Frame';
-import { type Game, useStatePer } from './game';
+import { Frame, Note, Outcome, Progress, useIsShort, useStageSize, waitingLabel } from './Frame';
+import { type Game, useLastMoment, useStatePer } from './game';
 import { Reveal } from './Reveal';
-import { byDistance, distanceLabel, yearVerdict } from './wording';
+import { byDistance, distanceLabel } from './wording';
 
 /** In the middle of the crate, so the dial gives no hint. */
 const FIRST_YEAR = 1988;
-/** Milliseconds for a guess to reach the server in time. */
-const HEAD_START = 700;
 
 type Props = { game: Game; onShowResults: (() => void) | undefined };
 
@@ -21,30 +18,25 @@ export function YearRound({ game, onShowResults }: Props) {
 }
 
 function Question({ game }: { game: Game }) {
-  const { view, can, send, paused, playing, sharedDevice } = game;
+  const { view, can, send, paused, playing } = game;
   const [chosen, setYear] = useStatePer<number | null>(`${view.round}-${view.you}`, null);
   const year = chosen ?? FIRST_YEAR;
   const stage = useStageSize(can('guessYear') ? 230 : 300);
   const guessing = can('guessYear');
 
-  // When the time is up, the year on the dial counts. The server is strict, so be just ahead of it.
-  // A shared phone waits for the guess, because the next player can only start after it.
-  const { deadlineAt, serverNow } = view;
-  const lockIn = useEffectEvent(() => {
-    if (guessing && !paused && (sharedDevice || chosen !== null)) send({ type: 'guessYear', year });
+  const short = useIsShort();
+
+  // When the time is up, the year on the dial counts, if somebody put it there.
+  useLastMoment(view, () => {
+    if (guessing && !paused && chosen !== null) send({ type: 'guessYear', year: chosen });
   });
-  useEffect(() => {
-    if (deadlineAt === null) return;
-    const timer = setTimeout(lockIn, deadlineAt - serverNow - (sharedDevice ? 0 : HEAD_START));
-    return () => clearTimeout(timer);
-  }, [deadlineAt, serverNow, sharedDevice]);
 
   const footer = guessing ? (
     <Button
       size="large"
-      label={`Lock in ${year}`}
-      disabled={paused}
-      onPress={() => send({ type: 'guessYear', year })}
+      label={chosen === null ? 'Turn the dial' : `Lock in ${chosen}`}
+      disabled={chosen === null || paused}
+      onPress={() => chosen !== null && send({ type: 'guessYear', year: chosen })}
     />
   ) : (
     <>
@@ -69,7 +61,13 @@ function Question({ game }: { game: Game }) {
         maxSize={stage}
       />
       {guessing ? (
-        <YearDial value={year} onChange={setYear} disabled={paused} />
+        <YearDial
+          value={year}
+          untouched={chosen === null}
+          low={short}
+          onChange={setYear}
+          disabled={paused}
+        />
       ) : (
         <Progress game={game} title="Guesses" />
       )}
@@ -80,21 +78,9 @@ function Question({ game }: { game: Game }) {
 function Answer({ game, onShowResults }: Props) {
   const { view, isYou, nameOf, player } = game;
   const year = view.song!.year;
-  const { detail } = yearVerdict(game);
 
   return (
-    <Reveal
-      game={game}
-      onShowResults={onShowResults}
-      headline={
-        <View>
-          <AppText variant="hero" style={{ color: decadeTheme(year).onDark }}>
-            {year}
-          </AppText>
-          <AppText variant="strong">{detail}</AppText>
-        </View>
-      }
-    >
+    <Reveal game={game} onShowResults={onShowResults}>
       <View>
         {byDistance(view.results, year).map(({ playerId, answer, points }) => {
           const total = player(playerId)?.score ?? 0;

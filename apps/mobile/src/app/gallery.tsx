@@ -142,7 +142,7 @@ function ReferenceGame({ startRevealed }: { startRevealed: boolean }) {
             <AppText variant="display" tone={right ? 'good' : 'bad'}>
               {right ? 'Spot on!' : 'Not there'}
             </AppText>
-            <RecordReveal {...answer} seed={answer.id} width={Math.min(width, 400)} playing />
+            <RecordReveal {...answer} seed={answer.id} side={Math.min(width, 400) * 0.7} playing />
           </View>
         ) : (
           <RecordStage playing question={'Where\ndoes\nit go?'} claim={where} />

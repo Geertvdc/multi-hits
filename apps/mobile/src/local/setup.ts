@@ -1,9 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type Genre, GENRES } from '@multi-hits/catalog';
-import { DEFAULT_SETTINGS, LIMITS, type Settings } from '@multi-hits/game';
+import { DEFAULT_SETTINGS, LIMITS, type Settings, suggestedLength } from '@multi-hits/game';
 import { cleanName, PLAYER_COLOURS, type PlayerColour } from '@multi-hits/protocol';
-
-import { suggestedLength } from '../game/mix';
 
 export interface LocalPlayer {
   readonly name: string;
@@ -23,7 +21,7 @@ export const MAX_PLAYERS = LIMITS.players.year.max;
 
 export const EMPTY_SETUP: LocalSetup = {
   players: [],
-  settings: { ...DEFAULT_SETTINGS, ...suggestedLength(2) },
+  settings: { ...DEFAULT_SETTINGS, ...suggestedLength(DEFAULT_SETTINGS.mode, 2) },
   ownLength: false,
 };
 
@@ -31,7 +29,7 @@ export const EMPTY_SETUP: LocalSetup = {
 export function withPlayers(setup: LocalSetup, players: readonly LocalPlayer[]): LocalSetup {
   const settings = setup.ownLength
     ? setup.settings
-    : { ...setup.settings, ...suggestedLength(players.length) };
+    : { ...setup.settings, ...suggestedLength(setup.settings.mode, players.length) };
   return { ...setup, players, settings };
 }
 

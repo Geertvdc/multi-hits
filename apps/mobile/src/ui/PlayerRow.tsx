@@ -22,6 +22,8 @@ type Props = PlayerIdentity & {
   jukebox?: boolean;
   offline?: boolean;
   you?: boolean;
+  /** Less high, to fit more players on a screen. */
+  dense?: boolean;
   onPress?: () => void;
   accessibilityHint?: string;
 };
@@ -34,6 +36,7 @@ export function PlayerRow({
   tokens,
   answered,
   active = false,
+  dense = false,
   onPress,
   accessibilityHint,
   ...player
@@ -78,7 +81,7 @@ export function PlayerRow({
       )}
     </>
   );
-  const row = [styles.row, active && styles.active];
+  const row = [styles.row, dense && styles.dense, active && styles.active];
 
   if (!onPress) {
     return (
@@ -111,6 +114,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colours.line,
   },
+  dense: { minHeight: 48, paddingVertical: 1 },
   active: {
     backgroundColor: colours.raised,
     paddingHorizontal: space.m,

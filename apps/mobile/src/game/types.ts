@@ -18,6 +18,10 @@ export interface GameScreenProps {
   readonly playing: boolean;
   /** Music controls and problems, shown on the device that plays the music. */
   readonly jukebox?: ReactNode;
+  /** Games won tonight, by player ID, with this one included once it is over. */
+  readonly wins?: Readonly<Record<string, number>>;
+  /** Set when the screen opens on an answer that nobody has seen yet. */
+  readonly freshAnswer?: boolean;
   readonly banner?: ReactNode;
   readonly onLeave: () => void;
   /** Only given to someone who may start again. */

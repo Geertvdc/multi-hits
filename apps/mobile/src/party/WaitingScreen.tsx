@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { MODE_NAMES } from '../game';
+import { lowerFirst } from '../game/game';
+import { roundLabel } from '../game/wording';
 import { space } from '../theme';
 import { AppText, Button, PlayerRow, RecordStage, Screen } from '../ui';
 import { LeaveButton } from './HeaderButton';
@@ -33,7 +35,7 @@ export function WaitingScreen({
   onLeave,
   onBackToLobby,
 }: Props) {
-  const { settings, turn, players, endReason, winnerIds } = session;
+  const { settings, players, endReason, winnerIds } = session;
   const over = endReason !== null;
   const ranking = [...players].sort((a, b) => b.score - a.score);
   const winners = ranking.filter(({ id }) => winnerIds.includes(id)).map(({ name }) => name);
@@ -74,8 +76,7 @@ export function WaitingScreen({
             Scores
           </AppText>
           <AppText variant="label" tone="muted">
-            {MODE_NAMES[settings.mode]},{' '}
-            {settings.mode === 'timeline' ? `song ${turn}` : `round ${turn} of ${settings.rounds}`}
+            {MODE_NAMES[settings.mode]}, {lowerFirst(roundLabel(session))}
           </AppText>
         </View>
         {ranking.map(({ id, name, score, online }) => (

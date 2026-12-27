@@ -1,8 +1,8 @@
+import { neededSongs } from '@multi-hits/catalog';
 import { LIMITS, type Settings } from '@multi-hits/game';
 import type { PlaybackProblem, RoomPlayer, RoomView } from '@multi-hits/protocol';
 
-import { GENRE_NAMES, MODE_NAMES } from '../game/mix';
-import { decadeLabel } from '../theme';
+import { MODE_NAMES, musicText, shortage } from '../game/mix';
 import { spokenAddress } from './address';
 import type { PartyProblem } from './PartyClient';
 
@@ -101,7 +101,11 @@ export function startBlockedText(room: RoomView): string | null {
     case 'tooManyPlayers':
       return `${MODE_NAMES[mode]} is for up to ${max} players. Choose another game for a bigger group.`;
     case 'notEnoughSongs':
-      return `Only ${count(room.matchingSongs, 'song')} match. Add decades or genres, or play a shorter game.`;
+      return shortage(
+        room.settings,
+        room.matchingSongs,
+        neededSongs(room.settings, Math.max(min, here.length)),
+      );
     case 'needFavourites': {
       if (mode !== 'whose') return 'Your taste needs favourites. Someone has to pick a few songs.';
       const missing = here
@@ -127,11 +131,7 @@ export interface SettingsText {
 }
 
 export function settingsText({ settings, matchingSongs }: RoomView): SettingsText {
-  const { mode, songsToWin, rounds, decades, genres, mix, answerSeconds } = settings;
-  const music = [
-    decades.length === 0 ? 'All decades' : decades.map(decadeLabel).join(', '),
-    genres.length === 0 ? 'every genre' : genres.map((genre) => GENRE_NAMES[genre]).join(', '),
-  ].join(', ');
+  const { mode, songsToWin, rounds, mix, answerSeconds } = settings;
   return {
     title: MODE_NAMES[mode],
     length: mode === 'timeline' ? `First to ${songsToWin} records` : `${rounds} rounds`,
@@ -139,7 +139,7 @@ export function settingsText({ settings, matchingSongs }: RoomView): SettingsTex
     songs:
       mode === 'whose'
         ? 'Only songs you all picked'
-        : `${music}. ${count(matchingSongs, 'song')}${mix === 'taste' ? ', tuned to your taste' : ''}.`,
+        : `${musicText(settings)}. ${count(matchingSongs, 'song')}${mix === 'taste' ? ', tuned to your taste' : ''}.`,
   };
 }
 

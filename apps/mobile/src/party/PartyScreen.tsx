@@ -233,6 +233,7 @@ function Room({ client, playback, party }: RoomProps) {
           send={(action) => client.act(session.round, action)}
           paused={!online}
           playing={playing}
+          wins={Object.fromEntries(room.players.map(({ id, wins }) => [id, wins]))}
           jukebox={bar}
           banner={banner}
           // The game asked whether they are sure.

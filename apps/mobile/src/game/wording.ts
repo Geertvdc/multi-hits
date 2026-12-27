@@ -13,13 +13,46 @@ export interface Verdict {
   readonly celebrate: boolean;
 }
 
-/** "Round 3 of 10". Timeline has no fixed number of rounds. */
-export const roundLabel = ({ settings, turn }: SessionView): string =>
-  settings.mode === 'timeline' ? `Song ${turn}` : `Round ${turn} of ${settings.rounds}`;
+/** Extra rounds so far, while the lead is shared. Zero in the normal rounds and in Timeline. */
+export const encoreNumber = ({ settings, turn }: SessionView): number =>
+  settings.mode === 'timeline' ? 0 : Math.max(0, turn - settings.rounds);
+
+/** "Round 3 of 10" or "Encore 1". Timeline has no fixed number of rounds. */
+export function roundLabel(view: SessionView): string {
+  const { settings, turn } = view;
+  if (settings.mode === 'timeline') return `Song ${turn}`;
+  const encore = encoreNumber(view);
+  return encore > 0 ? `Encore ${encore}` : `Round ${turn} of ${settings.rounds}`;
+}
+
+/** Why another song follows after the last round, or null when it does not. */
+export function encoreNote({ view, isYou }: Game): string | null {
+  const { settings, turn, phase, endReason, players } = view;
+  if (settings.mode === 'timeline' || phase !== 'revealed' || endReason !== null) return null;
+  if (turn < settings.rounds) return null;
+  const best = Math.max(...players.map(({ score }) => score));
+  const leaders = players
+    .filter(({ score }) => score === best)
+    .sort((a, b) => Number(isYou(b.id)) - Number(isYou(a.id)));
+  const names =
+    leaders.length > 3
+      ? `${leaders.length} players`
+      : upperFirst(listNames(leaders.map(({ id, name }) => (isYou(id) ? 'you' : name))));
+  return `${names} are level. One more song!`;
+}
 
 /** The active player's timeline as it was while the song was hidden, so slots still fit. */
 export function yearsBeforeReveal({ view, active }: Game): number[] {
   return (active?.timeline ?? []).filter(({ id }) => id !== view.song?.id).map(({ year }) => year);
+}
+
+/** "It belongs before 1984". Next to a record from the same year, both sides are right. */
+function rightPlace(years: readonly number[], year: number): string {
+  const same = years.filter((other) => other === year).length;
+  if (same === 1) return `It belongs right before or after the record from ${year}.`;
+  if (same > 1) return `It belongs with the records from ${year}.`;
+  const slot = years.filter((other) => other < year).length;
+  return `It belongs ${lowerFirst(gapLabel(years, slot))}.`;
 }
 
 export function timelineVerdict(game: Game): Verdict {
@@ -37,27 +70,24 @@ export function timelineVerdict(game: Game): Verdict {
   }
   if (winner !== null) {
     return {
-      headline: 'Stolen!',
-      detail: isYou(winner)
-        ? 'You bet on the right gap, so the record is yours.'
-        : `${nameOf(winner)} bet on the right gap and takes the record.`,
+      headline: isYou(winner) ? 'You steal it!' : `${nameOf(winner)} steals it!`,
+      detail: `From ${isYou(activePlayerId) ? 'you' : nameOf(activePlayerId)}, for 1 token.`,
       tone: 'signal',
       celebrate,
     };
   }
-  const years = yearsBeforeReveal(game);
-  const place = lowerFirst(gapLabel(years, years.filter((year) => year < song!.year).length));
+  const place = rightPlace(yearsBeforeReveal(game), song!.year);
   if (placement === null && view.results.length > 0) {
     return {
       headline: 'Time’s up!',
-      detail: `It belongs ${place}. Nobody gets the record.`,
+      detail: `${place} Nobody gets the record.`,
       tone: 'bad',
       celebrate,
     };
   }
   return {
     headline: 'Not there',
-    detail: `It belongs ${place}. Nobody gets the record.`,
+    detail: `${place} Nobody gets the record.`,
     tone: 'bad',
     celebrate,
   };
@@ -78,12 +108,20 @@ export function distanceLabel(answer: RoundResult['answer'], year: number): stri
   return `${years(Math.abs(answer - year))} too ${answer < year ? 'early' : 'late'}`;
 }
 
+function distanceHeadline(off: number): Pick<Verdict, 'headline' | 'tone'> {
+  if (off === 0) return { headline: 'Bullseye!', tone: 'good' };
+  if (off <= 3) return { headline: 'So close!', tone: 'signal' };
+  if (off <= 5) return { headline: 'Not bad!', tone: 'signal' };
+  return { headline: 'Way off!', tone: 'bad' };
+}
+
+/** The headline is about the viewer, or about the best guess when everyone looks together. */
 export function yearVerdict({ view, sharedDevice, isYou, nameOf }: Game): Verdict {
   const { year } = view.song!;
   const guesses = byDistance(view.results, year).filter(({ answer }) => answer !== null);
   const best = guesses[0];
   if (!best) {
-    return { headline: String(year), detail: 'Nobody guessed.', tone: 'bad', celebrate: false };
+    return { headline: 'Time’s up!', detail: 'Nobody guessed.', tone: 'bad', celebrate: false };
   }
   const closest = guesses.filter(
     ({ answer }) => distanceOf(answer, year) === distanceOf(best.answer, year),
@@ -99,7 +137,11 @@ export function yearVerdict({ view, sharedDevice, isYou, nameOf }: Game): Verdic
       ? `${people} got it exactly right!`
       : `${people} ${plural ? 'were' : 'was'} closest, ${years(off)} off.`;
   const celebrate = off === 0 && (sharedDevice || closest.some(({ playerId }) => isYou(playerId)));
-  return { headline: String(year), detail, tone: off === 0 ? 'good' : 'signal', celebrate };
+  const mine = sharedDevice ? undefined : view.results.find(({ playerId }) => isYou(playerId));
+  if (mine && mine.answer === null) {
+    return { headline: 'Too late!', detail, tone: 'bad', celebrate };
+  }
+  return { ...distanceHeadline(mine ? distanceOf(mine.answer, year) : off), detail, celebrate };
 }
 
 const distanceOf = (answer: RoundResult['answer'], year: number) => Math.abs(Number(answer) - year);
@@ -111,17 +153,15 @@ export function whoseVerdict({ view, isYou, nameOf }: Game): Verdict {
   const right = guessers.filter(({ correct }) => correct).length;
   const mine = results.find(({ playerId }) => playerId === you);
   const isOwner = ownerIds.some(isYou);
-  const headline = isOwner ? 'Your song!' : mine?.correct ? 'You knew it!' : 'It was…';
+  const headline = ownerIds.length === 0 ? 'Who was it?' : `It was ${owners}!`;
   const detail =
     ownerIds.length === 0
       ? 'Whoever picked this song has left.'
-      : `Picked by ${owners}. ${
-          right === 0
-            ? 'Nobody saw it coming.'
-            : right === guessers.length
-              ? 'Everyone knew!'
-              : `${right} of ${guessers.length} guessed right.`
-        }`;
+      : right === 0
+        ? 'Nobody saw it coming.'
+        : right === guessers.length
+          ? 'Everyone knew!'
+          : `${right} of ${guessers.length} guessed right.`;
   return {
     headline,
     detail,
@@ -141,10 +181,16 @@ export const verdictOf = (game: Game): Verdict =>
 export function endLabel({ view }: Game): string {
   const { endReason, settings, winnerIds } = view;
   const isDraw = winnerIds.length > 1;
+  const encores = encoreNumber(view);
   switch (endReason) {
     case 'target':
       return `First to ${settings.songsToWin} records.`;
     case 'rounds':
+      if (encores > 0) {
+        return isDraw
+          ? `Still level after ${encores} ${encores === 1 ? 'encore' : 'encores'}.`
+          : 'Won in the encore.';
+      }
       return isDraw
         ? `Equal after ${settings.rounds} rounds.`
         : `The most points after ${settings.rounds} rounds.`;
@@ -182,4 +228,19 @@ export function announcement(game: Game, showsResults: boolean): string {
   const years = active.timeline.map(({ year }) => year);
   const place = view.placement === null ? '' : lowerFirst(gapLabel(years, view.placement));
   return `${isYou(active.id) ? 'You say' : `${nameOf(active.id)} says`} ${place}. Now the others may bet.`;
+}
+
+/** "Tonight: Bram 2, Anna 1", from the second game on. Null before that. */
+export function tonightLabel({ view, wins }: Game): string | null {
+  if (!wins) return null;
+  const isWinner = (id: string) =>
+    view.endReason !== 'tooFewPlayers' && view.winnerIds.includes(id);
+  const before = view.players.some(({ id }) => (wins[id] ?? 0) > (isWinner(id) ? 1 : 0));
+  if (!before) return null;
+  const list = view.players
+    .map(({ id, name }) => ({ name, count: wins[id] ?? 0 }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count)
+    .map(({ name, count }) => `${name} ${count}`);
+  return `Tonight: ${list.join(', ')}`;
 }

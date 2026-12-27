@@ -1,4 +1,5 @@
 /** Only for tests. */
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -14,3 +15,10 @@ export const Phone = ({ children }: { children: ReactNode }) => (
     <SafeAreaProvider initialMetrics={METRICS}>{children}</SafeAreaProvider>
   </GestureHandlerRootView>
 );
+
+/** Taps the screen while the answer is coming, and waits until its buttons work. */
+export async function skipReveal(): Promise<void> {
+  const cover = () => screen.queryByTestId('skip-reveal', { includeHiddenElements: true });
+  await fireEvent.press(cover()!);
+  await waitFor(() => expect(cover()).toBeNull());
+}

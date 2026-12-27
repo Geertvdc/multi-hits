@@ -7,6 +7,9 @@ import {
 } from '@multi-hits/catalog';
 import { LIMITS, type Mode, type Settings } from '@multi-hits/game';
 
+import { decadeLabel } from '../theme';
+import { upperFirst } from './game';
+
 export const MODE_NAMES: Record<Mode, string> = {
   timeline: 'Timeline',
   year: 'Closest year',
@@ -21,11 +24,12 @@ export const GENRE_NAMES: Record<Genre, string> = {
   dance: 'Dance',
 };
 
-/** A length that takes about half an hour. */
-export function suggestedLength(playerCount: number): Pick<Settings, 'songsToWin' | 'rounds'> {
-  const songsToWin = playerCount <= 2 ? 10 : playerCount === 3 ? 8 : playerCount === 4 ? 6 : 5;
-  return { songsToWin, rounds: playerCount <= 6 ? 10 : 8 };
-}
+/** "All decades, every genre" or "80s, 90s, Pop". */
+export const musicText = ({ decades, genres }: Pick<Settings, 'decades' | 'genres'>): string =>
+  [
+    decades.length === 0 ? 'All decades' : decades.map(decadeLabel).join(', '),
+    genres.length === 0 ? 'every genre' : genres.map((genre) => GENRE_NAMES[genre]).join(', '),
+  ].join(', ');
 
 /** Rough playing time of Timeline, to the nearest five minutes. */
 export const timelineMinutes = (songsToWin: number, playerCount: number): number =>
@@ -45,11 +49,18 @@ export function songProblem(
   const found = matchingSongs(settings, from);
   const needed = neededSongs(settings, Math.max(playerCount, LIMITS.players[settings.mode].min));
   if (found >= needed) return null;
-  if (from.length < needed) return `There are only ${from.length} songs in the crate.`;
-  const isFiltered = settings.decades.length > 0 || settings.genres.length > 0;
-  const shorter = settings.mode === 'timeline' ? 'play for fewer records' : 'play fewer rounds';
-  return `This game needs ${needed}. ${
-    isFiltered ? `Add a decade or a genre, or ${shorter}.` : `Try to ${shorter}.`
+  return shortage(settings, found, needed);
+}
+
+/** "This game needs 36 songs and 19 match. Add another decade or lower the records to win." */
+export function shortage(settings: Settings, found: number, needed: number): string {
+  const { decades, genres, mode } = settings;
+  const more = [decades.length > 0 && 'decade', genres.length > 0 && 'genre']
+    .filter(Boolean)
+    .join(' or ');
+  const lower = `lower the ${mode === 'timeline' ? 'records to win' : 'number of rounds'}`;
+  return `This game needs ${needed} songs and ${found} ${found === 1 ? 'matches' : 'match'}. ${
+    more ? `Add another ${more} or ${lower}.` : `${upperFirst(lower)}.`
   }`;
 }
 

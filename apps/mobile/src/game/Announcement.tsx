@@ -4,7 +4,7 @@ import { AccessibilityInfo, Platform, StyleSheet, Text } from 'react-native';
 /** Reads a text aloud to people who use a screen reader, each time it changes. Shows nothing. */
 export function Announcement({ text }: { text: string }) {
   useEffect(() => {
-    if (Platform.OS !== 'web') AccessibilityInfo.announceForAccessibility(text);
+    if (Platform.OS !== 'web' && text !== '') AccessibilityInfo.announceForAccessibility(text);
   }, [text]);
 
   // Browsers only announce changes inside a live region.

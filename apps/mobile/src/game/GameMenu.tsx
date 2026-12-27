@@ -76,7 +76,7 @@ function Scores({
       <AppText tone="muted">
         {isTimeline
           ? `First to ${view.settings.songsToWin} records wins. Tap a player to see their records.`
-          : `The most points after ${view.settings.rounds} rounds wins.`}
+          : `The most points after ${view.settings.rounds} rounds wins. If it’s level, an encore decides.`}
       </AppText>
       <View>
         {ranking(view.players).map(({ player }) => {

@@ -75,6 +75,7 @@ export const player = (id: string, name: string, change: Partial<RoomPlayer> = {
   canPlayMusic: false,
   favouriteCount: 0,
   waiting: false,
+  wins: 0,
   ...change,
 });
 
@@ -123,5 +124,6 @@ export const session = (change: Partial<SessionView> = {}): SessionView => ({
   serverNow: 0,
   winnerIds: [],
   endReason: null,
+  awards: [],
   ...change,
 });

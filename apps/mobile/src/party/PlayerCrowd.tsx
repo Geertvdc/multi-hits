@@ -41,7 +41,7 @@ export function PlayerCrowd({
   return (
     <View style={styles.crowd}>
       {players.map((player) => {
-        const { id, name, colour, online, favouriteCount } = player;
+        const { id, name, colour, online, favouriteCount, wins } = player;
         const isYou = id === you;
         const note = !online
           ? 'Offline'
@@ -60,6 +60,7 @@ export function PlayerCrowd({
               jukebox={id === jukeboxId}
               offline={!online}
               you={isYou}
+              wins={wins}
             />
             <View style={styles.text}>
               <AppText variant="label" align="center" numberOfLines={1}>
@@ -79,7 +80,13 @@ export function PlayerCrowd({
               {onChoose && !isYou ? (
                 <Tactile
                   accessibilityRole="button"
-                  accessibilityLabel={`${name}${note ? `, ${note}` : ''}`}
+                  accessibilityLabel={[
+                    name,
+                    note,
+                    wins > 0 && `won ${wins} ${wins === 1 ? 'game' : 'games'}`,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
                   accessibilityHint="Remove them or give them the music"
                   depth={3}
                   onPress={() => onChoose(player)}

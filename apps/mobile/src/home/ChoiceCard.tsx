@@ -19,11 +19,22 @@ type Props = {
   onPress: () => void;
   /** Less room around the text, for small phones. */
   tight?: boolean;
+  /** Cuts off a longer text. */
+  lines?: number;
   style?: StyleProp<ViewStyle>;
 };
 
 /** A large key on the jukebox: what you can do, and for whom it is. */
-export function ChoiceCard({ title, text, icon, look, onPress, tight = false, style }: Props) {
+export function ChoiceCard({
+  title,
+  text,
+  icon,
+  look,
+  onPress,
+  tight = false,
+  lines,
+  style,
+}: Props) {
   const { face, edge, ink, soft } = looks[look];
   return (
     <Tactile
@@ -45,7 +56,7 @@ export function ChoiceCard({ title, text, icon, look, onPress, tight = false, st
         >
           {title}
         </AppText>
-        <AppText variant="small" style={{ color: soft }}>
+        <AppText variant="small" numberOfLines={lines} style={{ color: soft }}>
           {text}
         </AppText>
       </View>

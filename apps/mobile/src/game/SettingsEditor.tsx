@@ -1,5 +1,5 @@
 import { type Genre, DECADES, GENRES } from '@multi-hits/catalog';
-import { LIMITS, type Mode, type Settings } from '@multi-hits/game';
+import { LIMITS, type Mode, type Settings, suggestedLength } from '@multi-hits/game';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -13,15 +13,15 @@ import {
   themedDecade,
   THEMED_DECADES,
 } from '../theme';
-import { AppText, Button, Chip, Icon, Segmented, Stepper } from '../ui';
+import { AppText, Button, Chip, Icon, Segmented, Sheet, Stepper } from '../ui';
 import { SleeveArt } from '../ui/sleeves/SleeveArt';
 import { Tactile } from '../ui/Tactile';
 import {
   GENRE_NAMES,
   matchingSongs,
   MODE_NAMES,
+  musicText,
   songProblem,
-  suggestedLength,
   timelineMinutes,
 } from './mix';
 
@@ -41,6 +41,8 @@ export interface SettingsEditorProps {
   readonly modes: readonly Mode[];
   /** Whether players can pick favourites, which makes a mix by taste possible. */
   readonly favouritesAvailable: boolean;
+  /** Puts the songs and the time behind one row, so the whole setup fits on a phone. */
+  readonly compact?: boolean;
   readonly disabled?: boolean;
 }
 
@@ -51,29 +53,16 @@ export function SettingsEditor({
   playerCount,
   modes,
   favouritesAvailable,
+  compact = false,
   disabled = false,
 }: SettingsEditorProps) {
+  const [open, setOpen] = useState(false);
   const change = (changes: Partial<Settings>) => onChange({ ...settings, ...changes });
   const { mode } = settings;
   const usesCatalogue = mode !== 'whose';
 
-  return (
-    <View style={styles.editor}>
-      <View style={styles.group}>
-        {modes.length > 1 && (
-          <Segmented
-            label="Game"
-            value={mode}
-            options={modes.map((value) => ({ value, label: MODE_NAMES[value] }))}
-            onChange={(value) => change({ mode: value })}
-            disabled={disabled}
-          />
-        )}
-        <AppText tone="muted">{EXPLANATIONS[mode]}</AppText>
-      </View>
-
-      <Length settings={settings} playerCount={playerCount} disabled={disabled} onChange={change} />
-
+  const details = (
+    <>
       {usesCatalogue && (
         <Group title="Decades">
           <DecadeCrate
@@ -134,7 +123,89 @@ export function SettingsEditor({
       </Group>
 
       {usesCatalogue && <SongCount settings={settings} playerCount={playerCount} />}
+    </>
+  );
+
+  return (
+    <View style={[styles.editor, compact && styles.compact]}>
+      <View style={styles.group}>
+        {modes.length > 1 && (
+          <Segmented
+            label="Game"
+            value={mode}
+            options={modes.map((value) => ({ value, label: MODE_NAMES[value] }))}
+            onChange={(value) => change({ mode: value })}
+            disabled={disabled}
+          />
+        )}
+        <AppText tone="muted">{EXPLANATIONS[mode]}</AppText>
+      </View>
+
+      <Length settings={settings} playerCount={playerCount} disabled={disabled} onChange={change} />
+
+      {compact ? (
+        <>
+          <DetailsRow
+            settings={settings}
+            problem={usesCatalogue ? songProblem(settings, playerCount) : null}
+            disabled={disabled}
+            onPress={() => setOpen(true)}
+          />
+          <Sheet visible={open} title="Songs and time" onClose={() => setOpen(false)}>
+            {details}
+            <Button label="Done" onPress={() => setOpen(false)} />
+          </Sheet>
+        </>
+      ) : (
+        details
+      )}
     </View>
+  );
+}
+
+/** "All decades, every genre, no limit", printed like the poster in the lobby. */
+function DetailsRow({
+  settings,
+  problem,
+  disabled,
+  onPress,
+}: {
+  settings: Settings;
+  problem: string | null;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const { decades, answerSeconds } = settings;
+  const stripes = decades.length === 0 ? THEMED_DECADES : decades;
+  const text = `${musicText(settings)}, ${answerSeconds === null ? 'no limit' : `${answerSeconds} seconds`}`;
+  return (
+    <Tactile
+      accessibilityRole="button"
+      accessibilityLabel={`Change songs and time: ${text}`}
+      accessibilityHint={problem ?? undefined}
+      disabled={disabled}
+      depth={4}
+      edge={colours.paperEdge}
+      onPress={onPress}
+      faceStyle={styles.details}
+    >
+      <View style={styles.stripes} aria-hidden>
+        {stripes.map((decade) => (
+          <View
+            key={decade}
+            style={[styles.stripe, { backgroundColor: decadeTheme(decade).base }]}
+          />
+        ))}
+      </View>
+      <View style={styles.detailsText}>
+        <AppText variant="strong" tone="ink" numberOfLines={2} style={styles.countText}>
+          {text}
+        </AppText>
+        <AppText variant="label" tone="ink" style={styles.changeText}>
+          Change
+        </AppText>
+      </View>
+    </Tactile>
   );
 }
 
@@ -155,7 +226,7 @@ type LengthProps = {
 };
 
 function Length({ settings, playerCount, disabled, onChange }: LengthProps) {
-  const suggestion = suggestedLength(playerCount);
+  const suggestion = suggestedLength(settings.mode, playerCount);
   const suggest = (value: number, suggested: number) =>
     value === suggested ? undefined : `We suggest ${suggested}`;
 
@@ -345,6 +416,19 @@ function SongCount({ settings, playerCount }: { settings: Settings; playerCount:
 
 const styles = StyleSheet.create({
   editor: { gap: space.l },
+  compact: { gap: space.m },
+  details: { backgroundColor: colours.paper, borderRadius: radii.sleeve, overflow: 'hidden' },
+  stripes: { flexDirection: 'row', height: 10 },
+  stripe: { flex: 1 },
+  detailsText: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s,
+    minHeight: 52,
+    paddingHorizontal: space.m,
+    paddingVertical: space.xs,
+  },
+  changeText: { textDecorationLine: 'underline' },
   group: { gap: space.s },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   sleeve: { borderRadius: radii.sleeve, overflow: 'hidden' },

@@ -8,13 +8,14 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { colours, HIT, motion, playerColours, radii, space } from '../theme';
+import { colours, HIT, motion, playerColours, radii, space, type PlayerColourName } from '../theme';
 import { AppText } from './AppText';
 import { haptics } from './haptics';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { PlayerBadge, type PlayerIdentity } from './PlayerBadge';
 import { Sleeve } from './Sleeve';
+import { onSpace } from './spaceKey';
 import { gapLabel, sleeveSizeFor, stepsAside } from './timelineSlots';
 
 export type TimelineSong = {
@@ -36,6 +37,8 @@ type Props = {
   /** Gaps that can be chosen now. */
   openSlots?: readonly number[];
   selectedSlot?: number | null;
+  /** Puts this player's badge and colour on the record in the selected gap. */
+  selectedBy?: PlayerIdentity;
   markers?: readonly TimelineMarker[];
   onSelectSlot?: (slot: number) => void;
   /** The song that was just revealed. It gets a bright edge and scrolls into view. */
@@ -57,6 +60,7 @@ export function Timeline({
   songs,
   openSlots = NONE,
   selectedSlot = null,
+  selectedBy,
   markers = NONE,
   onSelectSlot,
   highlightId,
@@ -149,6 +153,7 @@ export function Timeline({
                     side={side}
                     open={openSlots.includes(slot)}
                     selected={selectedSlot === slot}
+                    selectedBy={selectedBy}
                     markers={markers.filter((marker) => marker.slot === slot)}
                     onPress={() => onSelectSlot?.(slot)}
                   />
@@ -222,14 +227,16 @@ type GapProps = {
   side: number;
   open: boolean;
   selected: boolean;
+  selectedBy: PlayerIdentity | undefined;
   markers: readonly TimelineMarker[];
   onPress: () => void;
 };
 
-function Gap({ label, side, open, selected, markers, onPress }: GapProps) {
+function Gap({ label, side, open, selected, selectedBy, markers, onPress }: GapProps) {
   const placement = markers.find(({ kind }) => kind === 'placement');
   const challenges = markers.filter(({ kind }) => kind === 'challenge');
   const holdsRecord = selected || placement !== undefined;
+  const holder = placement ?? (selected ? selectedBy : undefined);
   const recordSide = Math.round(Math.min(HIT + 2 * ASIDE - 14, side));
   const spoken = [
     label,
@@ -242,7 +249,7 @@ function Gap({ label, side, open, selected, markers, onPress }: GapProps) {
   const content = (
     <>
       {holdsRecord ? (
-        <DroppedRecord side={recordSide} fromBottom={side - recordSide} />
+        <DroppedRecord side={recordSide} fromBottom={side - recordSide} colour={holder?.colour} />
       ) : (
         <>
           <View
@@ -256,7 +263,7 @@ function Gap({ label, side, open, selected, markers, onPress }: GapProps) {
         </>
       )}
       <View style={styles.markers}>
-        {placement && <PlayerBadge name={placement.name} colour={placement.colour} size="s" />}
+        {holder && <PlayerBadge name={holder.name} colour={holder.colour} size="s" />}
         {challenges.map((marker) => (
           <View key={marker.name} style={styles.challenge}>
             <PlayerBadge name={marker.name} colour={marker.colour} size="s" />
@@ -278,15 +285,17 @@ function Gap({ label, side, open, selected, markers, onPress }: GapProps) {
       </View>
     );
   }
+  const choose = () => {
+    haptics.select();
+    onPress();
+  };
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={spoken}
       aria-checked={selected}
-      onPress={() => {
-        haptics.select();
-        onPress();
-      }}
+      onPress={choose}
+      onKeyDown={onSpace(choose)}
       style={({ pressed }) => [shape, pressed && styles.pressed]}
     >
       {content}
@@ -295,7 +304,15 @@ function Gap({ label, side, open, selected, markers, onPress }: GapProps) {
 }
 
 /** The hidden record falling into the crate. Wider than the gap, which has moved open by then. */
-function DroppedRecord({ side, fromBottom }: { side: number; fromBottom: number }) {
+function DroppedRecord({
+  side,
+  fromBottom,
+  colour,
+}: {
+  side: number;
+  fromBottom: number;
+  colour?: PlayerColourName;
+}) {
   const height = useSharedValue(1);
   const falling = useAnimatedStyle(() => ({
     opacity: 1 - height.get() * 0.8,
@@ -314,7 +331,7 @@ function DroppedRecord({ side, fromBottom }: { side: number; fromBottom: number 
         falling,
       ]}
     >
-      <Sleeve faceDown size={side} />
+      <Sleeve faceDown size={side} colour={colour} />
     </Animated.View>
   );
 }

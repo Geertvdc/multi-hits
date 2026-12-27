@@ -13,10 +13,15 @@ export interface LocalGame {
   /** Holds the secret song: never log it. */
   readonly session: Session;
   readonly colours: Readonly<Record<string, PlayerColour>>;
+  /** Games won before this one, by name, because seats change from game to game. */
+  readonly wins: Readonly<Record<string, number>>;
+  /** Closest year: whose time ran out in a round before they guessed. */
+  readonly missed: { readonly round: number; readonly playerIds: readonly string[] };
 }
 
 /** Raise the number when the shape of a session changes: an old game is then forgotten. */
-export const GAME_KEY = 'multi-hits/local-game/v1';
+export const GAME_KEY = 'multi-hits/local-game/v2';
+const OLD_KEYS = ['multi-hits/local-game/v1'];
 
 const listeners = new Set<() => void>();
 /** Writes follow each other, so an older game never overwrites a newer one. */
@@ -39,6 +44,7 @@ export const forgetGame = (): void => write(() => AsyncStorage.removeItem(GAME_K
 export async function loadGame(): Promise<LocalGame | null> {
   await writing;
   try {
+    await AsyncStorage.multiRemove(OLD_KEYS);
     const json = await AsyncStorage.getItem(GAME_KEY);
     if (json === null) return null;
     const game = JSON.parse(json) as LocalGame;
@@ -50,7 +56,7 @@ export async function loadGame(): Promise<LocalGame | null> {
   return null;
 }
 
-function isUsable({ id, session, colours }: LocalGame): boolean {
+function isUsable({ id, session, colours, wins, missed }: LocalGame): boolean {
   const { settings, players, endReason, winnerIds } = viewFor(session, null, {
     now: 0,
     isHost: true,
@@ -58,6 +64,10 @@ function isUsable({ id, session, colours }: LocalGame): boolean {
   });
   return (
     typeof id === 'number' &&
+    typeof wins === 'object' &&
+    wins !== null &&
+    Array.isArray(missed.playerIds) &&
+    Array.isArray(session.history) &&
     typeof session.song.uri === 'string' &&
     settings.mode in MODE_NAMES &&
     players.length > 0 &&

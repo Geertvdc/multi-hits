@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
+  type GestureResponderEvent,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
@@ -10,6 +11,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { motion, radii } from '../theme';
 import { haptics } from './haptics';
+import { onSpace } from './spaceKey';
 
 type Props = Omit<PressableProps, 'style' | 'children' | 'onPressIn' | 'onPressOut'> & {
   children: ReactNode;
@@ -38,6 +40,12 @@ export function Tactile({
 }: Props) {
   const down = useSharedValue(0);
   const moving = useAnimatedStyle(() => ({ transform: [{ translateY: down.get() * depth }] }));
+  const press = (event?: GestureResponderEvent) => {
+    if (haptic !== 'none') haptics[haptic]();
+    // Only the space bar has no event to pass on, and nobody here reads it.
+    onPress?.(event as GestureResponderEvent);
+  };
+  const isChoice = rest.accessibilityRole === 'checkbox' || rest.accessibilityRole === 'radio';
   const radius = StyleSheet.flatten(faceStyle)?.borderRadius ?? radii.control;
 
   return (
@@ -47,10 +55,8 @@ export function Tactile({
       aria-disabled={disabled ?? undefined}
       onPressIn={() => down.set(withTiming(1, { duration: motion.press }))}
       onPressOut={() => down.set(withTiming(0, { duration: motion.release }))}
-      onPress={(event) => {
-        if (haptic !== 'none') haptics[haptic]();
-        onPress?.(event);
-      }}
+      onPress={press}
+      onKeyDown={isChoice && !disabled ? onSpace(() => press()) : undefined}
       style={[{ paddingBottom: depth }, style]}
     >
       {edge !== undefined && (

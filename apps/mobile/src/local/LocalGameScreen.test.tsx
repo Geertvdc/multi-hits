@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { Phone } from '../game/testing';
+import { Phone, skipReveal } from '../game/testing';
 import { createFakePlayback, type FakePlayback } from '../playback/fake-playback';
 import { spotifyPlayback as silentPlayback } from '../playback/spotify.web';
 import { LocalGameScreen } from './LocalGameScreen';
@@ -83,10 +83,15 @@ test('too few matching songs stop the game, with a reason', async () => {
   await remember({ mode: 'timeline', songsToWin: 7 });
   await open();
   await screen.findByRole('button', { name: 'Remove Anna' });
+  await press('Change songs and time: All decades, every genre, no limit');
   await fireEvent.press(screen.getByRole('checkbox', { name: '1980s' }));
   expect(screen.getByText('10 songs match')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Start the game' })).toBeDisabled();
-  expect(screen.getAllByText(/^This game needs 14\./)[0]).toBeOnTheScreen();
+  expect(
+    screen.getAllByText(
+      'This game needs 21 songs and 10 match. Add another decade or lower the records to win.',
+    )[0],
+  ).toBeOnTheScreen();
 });
 
 test('timeline: the phone goes round, hides everything, and each round has its own music', async () => {
@@ -105,6 +110,7 @@ test('timeline: the phone goes round, hides everything, and each round has its o
   await fireEvent.press(screen.getByRole('radio', { name: /^Before/ }));
   await press('Place it here');
   await press('Reveal the answer');
+  await skipReveal();
   await press('Next song');
 
   expect(screen.getByRole('button', { name: 'I’m Bram' })).toBeOnTheScreen();
@@ -126,13 +132,17 @@ test('closest year: one after the other, then everyone looks at the answer', asy
   await press('Lock in 1998');
 
   expect(screen.queryByText(/1998/)).toBeNull();
-  expect(screen.getByText('1 of 2 have guessed. No peeking!')).toBeOnTheScreen();
+  expect(screen.getByText('1 of 2 have had their turn. No peeking!')).toBeOnTheScreen();
   await press('I’m Bram');
   // Bram starts from the middle again and does not see what Anna did.
   expect(screen.queryByText(/1998/)).toBeNull();
-  await press('Lock in 1988');
+  await press('1 year later');
+  await press('Lock in 1989');
   expectNoSecrets();
   await press('Show the answer');
+  // Nobody has seen it yet, although the screen opens on it.
+  expect(screen.queryByLabelText(/in total$/)).toBeNull();
+  await skipReveal();
   expect(screen.getAllByLabelText(/in total$/)).toHaveLength(2);
   expect(playback.play).toHaveBeenCalledTimes(1);
 
@@ -260,4 +270,71 @@ test('without music, the game says so and time still runs', async () => {
   await press('I’m Anna');
   expect(screen.getByText(/^Practice without sound/)).toBeOnTheScreen();
   expect(await screen.findByRole('timer')).toBeOnTheScreen();
+});
+
+test('closest year: whoever never turns the dial has no guess, and the answer still comes', async () => {
+  await remember({ mode: 'year', rounds: 5, answerSeconds: 30 });
+  await open();
+  await screen.findByRole('button', { name: 'Remove Anna' });
+  await press('Start the game');
+  jest.useFakeTimers();
+  try {
+    for (const name of ['Anna', 'Bram']) {
+      await press(`I’m ${name}`);
+      await act(() => jest.advanceTimersByTimeAsync(100));
+      await act(() => jest.advanceTimersByTimeAsync(31_000));
+    }
+    await press('Show the answer');
+    await act(() => jest.advanceTimersByTimeAsync(2_000));
+    expect(screen.getByText('Nobody guessed.')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/No guess, 0 points/)).toHaveLength(2);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('wins are kept by name when the seats rotate', async () => {
+  await remember({ mode: 'year', rounds: 5 });
+  await open();
+  await screen.findByRole('button', { name: 'Remove Anna' });
+  await press('Start the game');
+  jest.useFakeTimers();
+  try {
+    const settle = (ms = 2_000) => act(() => jest.advanceTimersByTimeAsync(ms));
+    /** Bram never guesses close, so Anna wins every time. */
+    const playGame = async () => {
+      for (let round = 1; round <= 5; round += 1) {
+        for (let turn = 0; turn < 2; turn += 1) {
+          const isAnna = screen.queryByRole('button', { name: 'I’m Anna' }) !== null;
+          await press(isAnna ? 'I’m Anna' : 'I’m Bram');
+          const { year } = (await loadGame())!.session.song;
+          await fireEvent.changeText(
+            screen.getByLabelText(/type a year/),
+            String(isAnna ? year : year > 1980 ? 1950 : 2020),
+          );
+          await press(/^Lock in/);
+        }
+        await press('Show the answer');
+        await settle();
+        await settle();
+        await press(round < 5 ? 'Next song' : 'See who won');
+      }
+      await settle();
+    };
+    await playGame();
+    expect(screen.getByText('Anna wins!')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Tonight/)).toBeNull();
+    await press('Play again');
+    expect(screen.getByRole('button', { name: 'I’m Bram' })).toBeOnTheScreen();
+    await playGame();
+    expect(screen.getByText('Tonight: Anna 2')).toBeOnTheScreen();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('games saved by an older version are thrown away', async () => {
+  await AsyncStorage.setItem('multi-hits/local-game/v1', '{"id":1}');
+  expect(await loadGame()).toBeNull();
+  expect(await AsyncStorage.getItem('multi-hits/local-game/v1')).toBeNull();
 });

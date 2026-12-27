@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { colours, HIT, motion, radii, space } from '../theme';
 import { AppText } from './AppText';
 import { haptics } from './haptics';
+import { onSpace } from './spaceKey';
 
 type Props<Value extends string | number> = {
   /** What is being chosen, for screen readers. */
@@ -52,6 +53,11 @@ export function Segmented<Value extends string | number>({
       )}
       {options.map((option) => {
         const selected = option.value === value;
+        const choose = () => {
+          if (selected || disabled) return;
+          haptics.select();
+          onChange(option.value);
+        };
         return (
           <Pressable
             key={option.value}
@@ -60,11 +66,8 @@ export function Segmented<Value extends string | number>({
             aria-checked={selected}
             aria-disabled={disabled}
             disabled={disabled}
-            onPress={() => {
-              if (selected) return;
-              haptics.select();
-              onChange(option.value);
-            }}
+            onPress={choose}
+            onKeyDown={onSpace(choose)}
             style={({ pressed }) => [styles.segment, pressed && !selected && styles.pressed]}
           >
             <AppText

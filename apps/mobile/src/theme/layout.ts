@@ -21,5 +21,7 @@ export const motion = {
   reveal: 620,
   /** One turn of a record. A real 33 rpm single turn takes 1800 ms. */
   turn: 1800,
+  /** Confetti for a round, and for the whole game. */
+  cheer: 1800,
   celebrate: 3200,
 } as const;

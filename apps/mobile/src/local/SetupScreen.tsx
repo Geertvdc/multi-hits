@@ -43,15 +43,12 @@ export function SetupScreen({ setup, onChange, saved, onContinue, onStart, onExi
     return next;
   };
 
-  const changeSettings = (next: Settings) =>
-    onChange({
-      ...setup,
-      settings: next,
-      ownLength:
-        setup.ownLength ||
-        next.songsToWin !== settings.songsToWin ||
-        next.rounds !== settings.rounds,
-    });
+  const changeSettings = (next: Settings) => {
+    const ownLength =
+      setup.ownLength || next.songsToWin !== settings.songsToWin || next.rounds !== settings.rounds;
+    // The suggested length also depends on the game.
+    onChange(withPlayers({ ...setup, settings: next, ownLength }, players));
+  };
 
   // A name that is still in the field counts, because Start adds it.
   const typed = draft.trim() !== '' && nameProblem(players, draft) === null ? 1 : 0;
@@ -179,6 +176,7 @@ export function SetupScreen({ setup, onChange, saved, onContinue, onStart, onExi
         playerCount={count}
         modes={MODES}
         favouritesAvailable={false}
+        compact
       />
     </Screen>
   );
@@ -187,8 +185,8 @@ export function SetupScreen({ setup, onChange, saved, onContinue, onStart, onExi
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginLeft: -space.s },
-  content: { gap: space.xl },
-  group: { gap: space.m },
+  content: { gap: space.l },
+  group: { gap: space.s },
   players: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   player: {
     flexDirection: 'row',

@@ -1,8 +1,9 @@
 import type { ActionType, PlayerView } from '@multi-hits/game';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 import type { PlayerColourName } from '../theme';
 import type { GameScreenProps } from './types';
+import type { Suspense } from './useSuspense';
 
 /** What every part of the game screens needs, worked out once from the props. */
 export interface Game extends GameScreenProps {
@@ -19,9 +20,15 @@ export interface Game extends GameScreenProps {
   readonly whose: (id: string | null) => string;
   readonly identity: (id: string) => { name: string; colour: PlayerColourName };
   readonly openMenu: () => void;
+  /** How far the answer is. */
+  readonly suspense: Suspense;
 }
 
-export function describeGame(props: GameScreenProps, openMenu: () => void): Game {
+export function describeGame(
+  props: GameScreenProps,
+  openMenu: () => void,
+  suspense: Suspense,
+): Game {
   const { view, sharedDevice, colours } = props;
   const player = (id: string | null) => view.players.find((other) => other.id === id);
   const nameOf = (id: string | null) => player(id)?.name ?? 'Someone who left';
@@ -38,6 +45,7 @@ export function describeGame(props: GameScreenProps, openMenu: () => void): Game
     whose: (id) => (isYou(id) ? 'Your' : possessive(nameOf(id))),
     identity: (id) => ({ name: nameOf(id), colour: colours[id] ?? 'sand' }),
     openMenu,
+    suspense,
   };
 }
 
@@ -57,4 +65,17 @@ export function useStatePer<Value>(key: string, initial: Value) {
   const [stored, setStored] = useState({ key, value: initial });
   const value = stored.key === key ? stored.value : initial;
   return [value, (next: Value) => setStored({ key, value: next })] as const;
+}
+
+/** Milliseconds for an answer to reach the server in time. */
+const HEAD_START = 700;
+
+/** Runs just before the time is up, for a choice that was made but not confirmed. */
+export function useLastMoment({ deadlineAt, serverNow }: Game['view'], act: () => void): void {
+  const now = useEffectEvent(act);
+  useEffect(() => {
+    if (deadlineAt === null) return;
+    const timer = setTimeout(now, deadlineAt - serverNow - HEAD_START);
+    return () => clearTimeout(timer);
+  }, [deadlineAt, serverNow]);
 }

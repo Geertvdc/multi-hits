@@ -11,11 +11,13 @@ import {
   type Settings,
   viewFor,
 } from '@multi-hits/game';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useEffect, useState } from 'react';
+import * as Reanimated from 'react-native-reanimated';
 
+import { awardTexts } from './Awards';
 import { GameScreen } from './GameScreen';
-import { Phone } from './testing';
+import { Phone, skipReveal } from './testing';
 
 const song = (year: number): Song => ({
   id: `id-${year}`,
@@ -50,12 +52,16 @@ function Table({
   isHost = false,
   paused,
   onPlayAgain,
+  freshAnswer,
+  wins,
 }: {
   start: Session;
   viewer: string;
   isHost?: boolean;
   paused?: boolean;
   onPlayAgain?: () => void;
+  freshAnswer?: boolean;
+  wins?: Record<string, number>;
 }) {
   const [session, setSession] = useState(start);
   useEffect(() => {
@@ -71,7 +77,7 @@ function Table({
       null)
     : viewer;
   const context = { now, isHost, sharedDevice };
-  const act = (id: string | null, action: Action) => {
+  const perform = (id: string | null, action: Action) => {
     try {
       setSession(applyAction(session, id, action, context));
     } catch (error) {
@@ -84,9 +90,11 @@ function Table({
         view={viewFor(session, you, context)}
         colours={COLOURS}
         sharedDevice={sharedDevice}
-        send={(action) => act(you, action)}
-        sendAs={sharedDevice ? act : undefined}
+        send={(action) => perform(you, action)}
+        sendAs={sharedDevice ? perform : undefined}
         paused={paused}
+        freshAnswer={freshAnswer}
+        wins={wins}
         playing
         onLeave={onLeave}
         onPlayAgain={onPlayAgain}
@@ -103,6 +111,12 @@ const choose = (name: string | RegExp) => fireEvent.press(screen.getByRole('radi
 const unpack = (label: string) =>
   fireEvent(screen.getByLabelText(label), 'layout', {
     nativeEvent: { layout: { width: 358, height: 300, x: 0, y: 0 } },
+  });
+
+/** The poster next to the record also waits for its width. */
+const hangPoster = () =>
+  fireEvent(screen.getByTestId('record-stage'), 'layout', {
+    nativeEvent: { layout: { width: 358, height: 210, x: 0, y: 0 } },
   });
 
 beforeEach(() => onLeave.mockClear());
@@ -123,17 +137,20 @@ describe('timeline on one phone', () => {
 
     await choose('After 1980');
     await press('Place it here');
-    expect(screen.getByText('Anna says after 1980.')).toBeOnTheScreen();
+    await hangPoster();
+    expect(screen.getByText('Anna says')).toBeOnTheScreen();
+    expect(screen.getByText('After 1980')).toBeOnTheScreen();
     expect(screen.queryByLabelText(/1985/)).toBeNull();
 
     await press('Reveal the answer');
+    await skipReveal();
     expect(screen.getByText('Spot on!')).toBeOnTheScreen();
     expect(screen.getByText('Anna wins the record.')).toBeOnTheScreen();
     expect(screen.getAllByLabelText('1985, Title 1985, Artist 1985')[0]).toBeOnTheScreen();
 
-    await press('Named the artist and title');
+    await press('Anna named it: +1 token');
     expect(screen.getByText('Anna earned a token for the artist and title')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Named the artist and title' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Anna named it: +1 token' })).toBeNull();
     expect(latest.players[0]!.tokens).toBe(3);
 
     await press('Next song');
@@ -154,8 +171,9 @@ describe('timeline on one phone', () => {
     await press('Bet 1 token');
 
     // No gap is left, so the answer comes by itself.
-    expect(screen.getByText('Stolen!')).toBeOnTheScreen();
-    expect(screen.getByText('Kim bet on the right gap and takes the record.')).toBeOnTheScreen();
+    await skipReveal();
+    expect(screen.getByLabelText('Kim steals it!')).toBeOnTheScreen();
+    expect(screen.getByText('From Anna, for 1 token.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Kim bet on after 1980. Wins the record.')).toBeOnTheScreen();
     expect(latest.players[2]!.tokens).toBe(1);
   });
@@ -166,6 +184,7 @@ describe('timeline on one phone', () => {
     await choose('Before 1980');
     await press('Place it here');
     await press('Reveal the answer');
+    await skipReveal();
     expect(screen.getByText('Not there')).toBeOnTheScreen();
     expect(screen.getByText('It belongs after 1980. Nobody gets the record.')).toBeOnTheScreen();
   });
@@ -200,6 +219,7 @@ describe('timeline on one phone', () => {
     await choose('After 1983');
     await press('Place it here');
     await press('Reveal the answer');
+    await skipReveal();
     expect(screen.getByText('Spot on!')).toBeOnTheScreen();
     expect(screen.queryByText('Anna wins!')).toBeNull();
 
@@ -207,6 +227,8 @@ describe('timeline on one phone', () => {
     expect(screen.getByText('Anna wins!')).toBeOnTheScreen();
     expect(screen.getByText('First to 3 records.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Anna’s winning records')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Play again' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Play again' })).toBeEnabled());
     await press('Play again');
     expect(onPlayAgain).toHaveBeenCalled();
   });
@@ -241,8 +263,12 @@ describe('timeline on everyone’s own phone', () => {
     await render(<Table start={placed} viewer="bram" />);
     await unpack('Anna’s records');
     await choose('After 1980');
+    await hangPoster();
+    expect(screen.getByText('You say')).toBeOnTheScreen();
+    expect(screen.getByText('Anna says before 1980.')).toBeOnTheScreen();
     await press('Bet 1 token');
-    expect(screen.getByText('You bet on the right gap, so the record is yours.')).toBeOnTheScreen();
+    await skipReveal();
+    expect(screen.getByLabelText('You steal it!')).toBeOnTheScreen();
     expect(screen.getByText('Waiting for Anna to go on')).toBeOnTheScreen();
   });
 
@@ -269,7 +295,10 @@ test('closest year: guess, wait, and see everyone by distance', async () => {
   expect(screen.queryByText(/1984/)).toBeNull();
 
   await press('Reveal now');
-  expect(screen.getAllByText('1984')[0]).toBeOnTheScreen();
+  await skipReveal();
+  expect(screen.getByText('So close!')).toBeOnTheScreen();
+  // The year is only on the sleeve.
+  expect(screen.getAllByText('1984')).toHaveLength(1);
   expect(screen.getByText('You were closest, 1 year off.')).toBeOnTheScreen();
   const rows = screen.getAllByLabelText(/in total$/);
   expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
@@ -278,7 +307,7 @@ test('closest year: guess, wait, and see everyone by distance', async () => {
     'Bram: No guess, 0 points, 0 in total',
   ]);
   await press('Next song');
-  expect(screen.getByRole('button', { name: 'Lock in 1988' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Turn the dial' })).toBeDisabled();
 });
 
 test('closest year: the year on the dial counts when the time is up', async () => {
@@ -291,9 +320,9 @@ test('closest year: the year on the dial counts when the time is up', async () =
     );
     await render(<Table start={{ ...start, deadlineAt: Date.now() + 30_000 }} viewer="anna" />);
     await press('10 years earlier');
-    await jest.advanceTimersByTimeAsync(29_000);
+    await act(() => jest.advanceTimersByTimeAsync(29_000));
     expect(latest.answers).toEqual([]);
-    await jest.advanceTimersByTimeAsync(500);
+    await act(() => jest.advanceTimersByTimeAsync(500));
     expect(latest.answers).toEqual([{ playerId: 'anna', answer: 1978 }]);
   } finally {
     jest.useRealTimers();
@@ -317,9 +346,10 @@ test('whose song: pick a player, then see who owned it', async () => {
   expect(screen.getByRole('button', { name: 'Pick a player' })).toBeDisabled();
   await choose('Bram');
   await press('Lock in Bram');
+  await skipReveal();
 
-  expect(screen.getByText('You knew it!')).toBeOnTheScreen();
-  expect(screen.getByText('Picked by Bram and Kim. Everyone knew!')).toBeOnTheScreen();
+  expect(screen.getByText('It was Bram and Kim!')).toBeOnTheScreen();
+  expect(screen.getByText('Everyone knew!')).toBeOnTheScreen();
   expect(screen.getByLabelText('You: Said Bram, right!, 2 points, 2 in total')).toBeOnTheScreen();
   expect(screen.getByLabelText('Kim: Picked this song, 0 points, 0 in total')).toBeOnTheScreen();
 });
@@ -327,11 +357,14 @@ test('whose song: pick a player, then see who owned it', async () => {
 describe('the end', () => {
   test('a draw after the last round', async () => {
     const seats = [seat('Anna'), seat('Bram')];
-    const start = { ...begin({ mode: 'year', rounds: 5 }, [1984, 1999], seats), turn: 5 };
+    // Without another song there is no encore.
+    const start = { ...begin({ mode: 'year', rounds: 5 }, [1984], seats), turn: 5 };
     const almost = applyAction(start, 'anna', { type: 'guessYear', year: 1984 }, context);
     await render(<Table start={almost} viewer="bram" />);
     await fireEvent.changeText(screen.getByLabelText(/type a year/), '1984');
     await press('Lock in 1984');
+    await skipReveal();
+    expect(screen.getByText('Bullseye!')).toBeOnTheScreen();
     expect(screen.getByText('Anna and you got it exactly right!')).toBeOnTheScreen();
     await press('See who won');
     expect(screen.getByText('It’s a draw!')).toBeOnTheScreen();
@@ -357,4 +390,221 @@ describe('the end', () => {
       within(screen.getByLabelText('Anna, you, 1 records')).getByText('Anna'),
     ).toBeOnTheScreen();
   });
+});
+
+describe('the suspense', () => {
+  const hidden = { includeHiddenElements: true };
+  const table = () =>
+    begin({ songsToWin: 5 }, [1980, 1990, 1985, 1995], [seat('Anna'), seat('Bram')]);
+  const placed = () => applyAction(table(), 'anna', { type: 'place', slot: 1 }, context);
+  const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  test('sleeve, song, year, verdict and then the buttons', async () => {
+    await render(<Table start={placed()} viewer="anna" isHost />);
+    await press('Reveal now');
+    expect(screen.queryByText('Title 1985', hidden)).toBeNull();
+    expect(screen.queryByLabelText('Spot on!')).toBeNull();
+    await wait(510);
+    expect(screen.getByText('Title 1985', hidden)).toBeOnTheScreen();
+    expect(screen.queryByText('Spot on!')).toBeNull();
+    await wait(500);
+    expect(screen.getByText('Spot on!')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Next song' })).toBeNull();
+    await wait(110);
+    // There, but a tap that was still on its way does nothing yet.
+    await press('Next song');
+    expect(latest.round).toBe(1);
+    await wait(310);
+    await press('Next song');
+    expect(latest.round).toBe(2);
+  });
+
+  test('a reloaded answer is there at once, a handed over one is not', async () => {
+    const revealed = applyAction(placed(), null, { type: 'reveal' }, { ...context, isHost: true });
+    await render(<Table start={revealed} viewer="anna" />);
+    expect(screen.getByText('Spot on!')).toBeOnTheScreen();
+    expect(screen.queryByTestId('skip-reveal', hidden)).toBeNull();
+    await screen.unmount();
+    await render(<Table start={revealed} viewer="anna" freshAnswer />);
+    expect(screen.queryByText('Spot on!')).toBeNull();
+  });
+
+  test('reduced motion shows everything at once', async () => {
+    const reduced = jest.spyOn(Reanimated, 'useReducedMotion').mockReturnValue(true);
+    try {
+      await render(<Table start={placed()} viewer="anna" isHost />);
+      await press('Reveal now');
+      expect(screen.getByText('Spot on!')).toBeOnTheScreen();
+      expect(screen.getByText('Title 1985', hidden)).toBeOnTheScreen();
+    } finally {
+      reduced.mockRestore();
+    }
+  });
+
+  test('the score in the header does not give the answer away', async () => {
+    const seats = [seat('Anna'), seat('Bram')];
+    const start = begin({ mode: 'year', rounds: 5 }, [1984, 1999], seats);
+    const almost = applyAction(start, 'anna', { type: 'guessYear', year: 1970 }, context);
+    await render(<Table start={almost} viewer="bram" />);
+    await fireEvent.changeText(screen.getByLabelText(/type a year/), '1984');
+    await press('Lock in 1984');
+    expect(screen.getByLabelText('0 points')).toBeOnTheScreen();
+    await wait(1500);
+    expect(screen.getByLabelText('5 points')).toBeOnTheScreen();
+  });
+});
+
+describe('when the time is up', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  test('a chosen gap is placed, although nobody confirmed it', async () => {
+    const start = begin({ answerSeconds: 30 }, [1980, 1990, 1985], [seat('Anna'), seat('Bram')]);
+    await render(<Table start={{ ...start, deadlineAt: Date.now() + 30_000 }} viewer="anna" />);
+    await unpack('Your records');
+    await choose('After 1980');
+    await act(() => jest.advanceTimersByTimeAsync(29_000));
+    expect(latest.placement).toBeNull();
+    await act(() => jest.advanceTimersByTimeAsync(500));
+    expect(latest.placement).toBe(1);
+  });
+
+  test('a dial that nobody touched is not a guess', async () => {
+    const start = begin(
+      { mode: 'year', answerSeconds: 30 },
+      [1984, 1999],
+      [seat('Anna'), seat('Bram')],
+    );
+    await render(<Table start={{ ...start, deadlineAt: Date.now() + 30_000 }} viewer="anna" />);
+    expect(screen.getByRole('button', { name: 'Turn the dial' })).toBeDisabled();
+    await act(() => jest.advanceTimersByTimeAsync(31_000));
+    expect(latest.answers).toEqual([]);
+    // Typing the year it starts on does count.
+    await fireEvent.changeText(screen.getByLabelText(/type a year/), '1988');
+    expect(screen.getByRole('button', { name: 'Lock in 1988' })).toBeEnabled();
+  });
+});
+
+test('a song from the same year as a record belongs on either side of it', async () => {
+  const start = begin({}, [1984, 1970, 1984, 1995], [seat('Anna'), seat('Bram')]);
+  const anna = { ...start.players[0]!, timeline: [{ ...song(1984), id: 'mine' }, song(1990)] };
+  const session = { ...start, players: [anna, start.players[1]!] };
+  const wrong = applyAction(session, 'anna', { type: 'place', slot: 2 }, context);
+  const over = applyAction(wrong, null, { type: 'reveal' }, { ...context, isHost: true });
+  await render(<Table start={over} viewer="anna" />);
+  expect(
+    screen.getByText(
+      'It belongs right before or after the record from 1984. Nobody gets the record.',
+    ),
+  ).toBeOnTheScreen();
+});
+
+test('one owner is named once, with how many knew', async () => {
+  const start = begin(
+    { mode: 'whose', rounds: 5 },
+    [1984],
+    [seat('Anna'), seat('Bram', ['id-1984']), seat('Kim'), seat('Zoe')],
+  );
+  const guess = (session: Session, id: string, playerId: string) =>
+    applyAction(session, id, { type: 'guessOwner', playerId }, context);
+  const over = guess(
+    guess(guess(guess(start, 'anna', 'bram'), 'bram', 'bram'), 'kim', 'anna'),
+    'zoe',
+    'kim',
+  );
+  await render(<Table start={over} viewer="kim" />);
+  expect(screen.getByText('It was Bram!')).toBeOnTheScreen();
+  expect(screen.getByText('1 of 3 guessed right.')).toBeOnTheScreen();
+  expect(screen.getAllByRole('image', { name: 'Bram' })).toHaveLength(1);
+});
+
+describe('the encore', () => {
+  /** Anna and Bram are level after the last normal round. */
+  const level = (turn: number, years = [1984, 1999]) => {
+    const seats = [seat('Anna'), seat('Bram')];
+    const start = { ...begin({ mode: 'year', rounds: 5 }, years, seats), turn };
+    const almost = applyAction(start, 'anna', { type: 'guessYear', year: 1984 }, context);
+    return applyAction(almost, 'bram', { type: 'guessYear', year: 1984 }, context);
+  };
+
+  test('is announced on the answer that leads to it, and has its own number', async () => {
+    await render(<Table start={level(5)} viewer="anna" isHost />);
+    expect(screen.getByText('You and Bram are level. One more song!')).toBeOnTheScreen();
+    await press('Play the encore');
+    expect(screen.getByText('Encore 1')).toBeOnTheScreen();
+  });
+
+  test.each([
+    [8, 'Still level after 3 encores.'],
+    [6, 'Still level after 1 encore.'],
+  ])('a draw in round %i', async (turn, text) => {
+    await render(<Table start={level(turn, [1984])} viewer="anna" />);
+    await press('See who won');
+    expect(screen.getByText(text)).toBeOnTheScreen();
+  });
+
+  test('can be won', async () => {
+    const seats = [seat('Anna'), seat('Bram')];
+    const start = { ...begin({ mode: 'year', rounds: 5 }, [1984, 1999], seats), turn: 6 };
+    const almost = applyAction(start, 'anna', { type: 'guessYear', year: 1984 }, context);
+    const over = applyAction(almost, 'bram', { type: 'guessYear', year: 1950 }, context);
+    await render(<Table start={over} viewer="anna" />);
+    await press('See who won');
+    expect(screen.getByText('Won in the encore.')).toBeOnTheScreen();
+  });
+});
+
+describe('tonight', () => {
+  const over = () => {
+    const seats = [seat('Anna'), seat('Bram')];
+    const start = { ...begin({ mode: 'year', rounds: 5 }, [1984], seats), turn: 5 };
+    const almost = applyAction(start, 'anna', { type: 'guessYear', year: 1984 }, context);
+    return applyAction(almost, 'bram', { type: 'guessYear', year: 1950 }, context);
+  };
+
+  test('shows the wins from the second game on', async () => {
+    await render(<Table start={over()} viewer="bram" wins={{ anna: 1, bram: 2 }} />);
+    await press('See who won');
+    expect(screen.getByText('Tonight: Bram 2, Anna 1')).toBeOnTheScreen();
+  });
+
+  test('says nothing after the first game', async () => {
+    await render(<Table start={over()} viewer="bram" wins={{ anna: 1, bram: 0 }} />);
+    await press('See who won');
+    expect(screen.queryByText(/Tonight/)).toBeNull();
+  });
+});
+
+test('awards say who won them and why, with the right number of everything', async () => {
+  const start = begin({ mode: 'year', rounds: 5 }, [1984], [seat('Anna'), seat('Bram')]);
+  const over = applyAction(start, null, { type: 'skipSong' }, { ...context, isHost: true });
+  const view = viewFor(over, 'anna', context);
+  await render(
+    <Phone>
+      <GameScreen
+        view={{
+          ...view,
+          awards: [
+            { id: 'bullseye', playerId: 'bram', value: 3 },
+            { id: 'timeTraveller', playerId: 'anna', value: 34 },
+          ],
+        }}
+        colours={COLOURS}
+        sharedDevice={false}
+        send={jest.fn()}
+        playing
+        onLeave={onLeave}
+      />
+    </Phone>,
+  );
+  expect(screen.getByLabelText('Bullseye: Bram. Exactly right 3 times.')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Time traveller: You. Once off by 34 years.')).toBeOnTheScreen();
+
+  expect(awardTexts.pickpocket.line(1)).toBe('Stole 1 record. Check your pockets.');
+  expect(awardTexts.pickpocket.line(2)).toBe('Stole 2 records. Check your pockets.');
+  expect(awardTexts.highRoller.line(1)).toBe('Lost 1 token. Regrets nothing.');
+  expect(awardTexts.pokerFace.line(1)).toBe('Fooled the room once.');
 });

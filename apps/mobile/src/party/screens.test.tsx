@@ -203,3 +203,28 @@ test('offers to play here again after another tab took over', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Play here instead' }));
   expect(sockets).toHaveLength(2);
 });
+
+test('the lobby shows who won before tonight, and says so', async () => {
+  await showParty(
+    lobby({
+      players: [player('a', 'Anna', { wins: 0 }), player('b', 'Bram', { colour: 'sky', wins: 2 })],
+    }),
+  );
+  expect(screen.getByRole('button', { name: 'Bram, won 2 games' })).toBeOnTheScreen();
+  expect(screen.queryByLabelText(/Anna.*won/)).toBeNull();
+});
+
+test('too few songs come with a way out', async () => {
+  await showParty(
+    lobby({
+      settings: { ...lobby().settings, songsToWin: 10, decades: [1950] },
+      matchingSongs: 19,
+      startBlockedBy: 'notEnoughSongs',
+    }),
+  );
+  expect(
+    screen.getByText(
+      'This game needs 30 songs and 19 match. Add another decade or lower the records to win.',
+    ),
+  ).toBeOnTheScreen();
+});

@@ -69,31 +69,61 @@ async function shoot(page, name) {
 }
 
 /** What a player does next, the most important first. */
-const MOVES = [/^Lock in/, 'See who won', 'Next song', 'Reveal the answer'];
+const MOVES = [
+  /^Lock in/,
+  'Place it here',
+  'Pass',
+  'See who won',
+  'Next song',
+  'Play the encore',
+  /^Reveal/,
+];
 
-/** Everyone plays until `isDone`. */
-async function play(pages, isDone, beforeEach = async () => {}) {
-  const end = Date.now() + 90_000;
-  while (!(await isDone())) {
+const fits = (name, move) => (move instanceof RegExp ? move.test(name) : move === name);
+
+/** Makes a choice when the screen asks for one, so its button starts to work. */
+async function choose(page, controls) {
+  const isOff = (label) => controls.some(({ name, enabled }) => !enabled && name === label);
+  if (isOff('Turn the dial')) await page.click('button', '10 years earlier');
+  const options = controls.filter(({ role, name, enabled }) => {
+    if (role !== 'radio' || !enabled) return false;
+    if (isOff('Pick a gap')) return /^(Before|After|Between)/.test(name);
+    return isOff('Pick a player');
+  });
+  if (options.length === 0) return false;
+  await page.click('radio', options[Math.floor(Math.random() * options.length)].name);
+  return true;
+}
+
+/** Everyone plays until the results are there, and taps through every answer. */
+async function play(pages, beforeEach = async () => {}) {
+  const end = Date.now() + 120_000;
+  const isDone = async () => {
+    for (const page of pages) if (!(await page.text()).includes('Back to the start')) return false;
+    return true;
+  };
+  while (!(await isDone().catch(() => false))) {
     assert(Date.now() < end, 'The game did not end in time.');
     await beforeEach();
     for (const page of pages) {
-      const controls = await page.controls().catch(() => []);
-      const move = MOVES.find((name) =>
+      await page.skipReveal().catch(() => undefined);
+      let controls = await page.controls().catch(() => []);
+      const moved = await choose(page, controls).catch(() => false);
+      if (moved || controls.some(({ name }) => name === 'Turn the dial')) {
+        controls = await page.controls().catch(() => []);
+      }
+      const move = MOVES.find((wanted) =>
         controls.some(
-          (control) =>
-            control.enabled &&
-            (name instanceof RegExp ? name.test(control.name) : control.name === name),
+          ({ name, enabled, role }) => role === 'button' && enabled && fits(name, wanted),
         ),
       );
       if (!move) continue;
-      if (String(move).includes('Lock in')) await page.click('button', /years? (earlier|later)$/);
       // The round may have moved on since we looked.
       await page.click('button', move).catch(async (error) => {
         if (await page.has('button', move)) throw error;
       });
     }
-    await sleep(50);
+    await sleep(30);
   }
 }
 
@@ -219,23 +249,18 @@ async function party() {
 
   const everyone = [host, bram, kim];
   let reloaded = false;
-  await play(
-    everyone,
-    () => host.has('button', 'Play again'),
-    async () => {
-      if (reloaded || !/3 of 5/.test(await kim.text())) return;
-      reloaded = true;
-      step('Kim reloads in round 3 and is straight back');
-      await kim.reload();
-      await kim.see(/3 of 5/);
-      assert.equal(await kim.path(), '/party');
-      assert(
-        !(await kim.evaluate('location.href')).includes('?'),
-        'Nothing secret in the address.',
-      );
-    },
-  );
+  await play(everyone, async () => {
+    if (reloaded || !/3 of 5/.test(await kim.text())) return;
+    reloaded = true;
+    step('Kim reloads in round 3 and is straight back');
+    await kim.reload();
+    await kim.see(/3 of 5/);
+    assert.equal(await kim.path(), '/party');
+    assert(!(await kim.evaluate('location.href')).includes('?'), 'Nothing secret in the address.');
+  });
   assert(reloaded, 'Kim never reloaded.');
+  // They all guessed the same years, so not even the encores could decide it.
+  await host.see('Still level after 3 encores.');
   await shoot(host, 'results');
   await zoe.see('won this one');
 
@@ -243,7 +268,12 @@ async function party() {
   await host.click('button', 'Play again');
   await host.see('4 players in');
   await zoe.see('Zoë');
+  await host.until('the crowns of the winners', () => host.has('button', /^Bram, .*won 1 game/));
+  await shoot(host, 'lobby-wins');
   await chooseGame(host, 'Timeline');
+  while (await host.has('button', 'Records to win: less')) {
+    await host.click('button', 'Records to win: less');
+  }
   await host.click('button', 'Done');
   await host.click('button', 'Start the game');
   const four = [...everyone, zoe];
@@ -266,10 +296,11 @@ async function party() {
     if (await page.has('button', 'Pass')) await page.click('button', 'Pass');
   const reveal = /^Reveal/;
   await host.until('the answer', async () => {
+    for (const page of four) await page.skipReveal();
     if (await host.has('button', reveal)) await host.click('button', reveal);
     return (await host.has('button', 'Next song')) || (await active.has('button', 'Next song'));
   });
-  await bettor.see(/Bet|bet|token/);
+  await bettor.see(/Bet on/);
   await shoot(bettor, 'game-answer');
 
   step('Bram opens a second tab, then takes the game back');
@@ -286,7 +317,46 @@ async function party() {
   await second.see('another tab');
   await bram.see(/song 1/i);
 
+  step('Timeline, to the end');
+  await play(four);
+  await host.see('First to 3 records.');
+  await shoot(host, 'results-timeline');
+  await host.click('button', 'Play again');
+  await bram.see('4 players in');
+
+  step('Whose song? asks for favourites');
+  await chooseGame(host, 'Whose song?');
+  while (await host.has('button', 'Rounds: less')) await host.click('button', 'Rounds: less');
+  await host.click('button', 'Done');
+  await bram.see('Waiting for favourites from');
+  for (const [person, page] of four.entries()) {
+    await page.click('button', 'Pick my favourites');
+    await page.see('0 of 10');
+    if (page === bram) await shoot(bram, 'favourites');
+    for (let song = 1; song <= 3; song += 1) {
+      await page.click('button', /^Add /, { index: person * 3 });
+      await page.see(`${song} of 10`);
+    }
+    await page.click('button', 'Close');
+  }
+  await host.see('3 picks');
+  await shoot(bram, 'lobby-whose');
+
+  step('Whose song?, to the end');
+  await host.click('button', 'Start the game');
+  await bram.see('Whose');
+  await play(four);
+  await host.see(/after 5 rounds|encore/);
+  await shoot(host, 'results-whose');
+  await host.see('Tonight:');
+  await host.click('button', 'Play again');
+  await bram.see('4 players in');
+
   step('Anna stops the game and removes Kim');
+  await chooseGame(host, 'Timeline');
+  await host.click('button', 'Done');
+  await host.click('button', 'Start the game');
+  await kim.see(/song 1/i);
   await host.click('button', 'Scores and more');
   await host.click('button', 'Leave the game');
   await host.click('button', 'Leave');
@@ -319,24 +389,12 @@ async function party() {
   await bram.until('the end of the trouble', async () => !(await bram.text()).includes('No music'));
   phone.close();
 
-  step('Whose song? asks for favourites');
+  step('Zoë leaves');
   await host.click('button', 'Scores and more');
   await host.click('button', 'Leave the game');
   await host.click('button', 'Leave');
   await host.click('button', 'Stop the game for everyone');
-  await chooseGame(host, 'Whose song?');
-  await host.click('button', 'Done');
-  await bram.see('Waiting for favourites from');
-  await bram.click('button', 'Pick my favourites');
-  await bram.see('0 of 10');
-  await shoot(bram, 'favourites');
-  await bram.click('button', /^Add /);
-  await bram.see('1 of 10');
-  await bram.click('button', 'Close');
-  await host.see('1 pick');
-  await shoot(bram, 'lobby-whose');
-
-  step('Zoë leaves');
+  await zoe.see('players in');
   await zoe.click('button', 'Leave the room');
   await zoe.see('you can always come back');
   await shoot(zoe, 'leave');

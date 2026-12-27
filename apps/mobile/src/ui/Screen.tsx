@@ -11,13 +11,15 @@ type Props = {
   header?: ReactNode;
   /** Stays at the bottom, within reach of a thumb. Put the main button here. */
   footer?: ReactNode;
+  /** Between the background and the content, such as confetti. */
+  behind?: ReactNode;
   /** Off for screens that manage their own scrolling or must fit exactly. */
   scroll?: boolean;
   /** Extra style for the content, such as `justifyContent`. */
   style?: StyleProp<ViewStyle>;
 };
 
-export function Screen({ children, header, footer, scroll = true, style }: Props) {
+export function Screen({ children, header, footer, behind, scroll = true, style }: Props) {
   const insets = useSafeAreaInsets();
   const sides = {
     paddingLeft: Math.max(insets.left, space.m),
@@ -37,6 +39,7 @@ export function Screen({ children, header, footer, scroll = true, style }: Props
   return (
     <View style={styles.screen}>
       <Backdrop />
+      {behind}
       {header !== undefined && <View style={[styles.column, sides, top]}>{header}</View>}
       {scroll ? (
         <ScrollView

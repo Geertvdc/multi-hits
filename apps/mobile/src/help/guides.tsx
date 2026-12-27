@@ -1,4 +1,11 @@
-import { LIMITS, MAX_TOKENS, STARTING_TOKENS, yearPoints, type Mode } from '@multi-hits/game';
+import {
+  ENCORE_ROUNDS,
+  LIMITS,
+  MAX_TOKENS,
+  STARTING_TOKENS,
+  yearPoints,
+  type Mode,
+} from '@multi-hits/game';
 import type { ReactNode } from 'react';
 
 import {
@@ -61,7 +68,7 @@ export const guides: Record<Mode, Guide> = {
         picture: <PointsPicture />,
       },
     ],
-    winning: 'Most points after the last round wins. The host chooses the number of rounds.',
+    winning: `Most points after the last round wins. Level at the top? Then an encore decides, up to ${ENCORE_ROUNDS} extra songs.`,
   },
   whose: {
     name: 'Whose song?',
@@ -83,6 +90,6 @@ export const guides: Record<Mode, Guide> = {
         picture: <OwnerScorePicture />,
       },
     ],
-    winning: 'Most points after the last round wins. So pick songs that make them doubt.',
+    winning: `Most points after the last round wins. Level at the top? Then an encore decides, up to ${ENCORE_ROUNDS} extra songs.`,
   },
 };

@@ -12,9 +12,11 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 type Props = {
   /** A one-phone game that was not finished. */
   saved?: { summary: string } | null;
+  /** The party in which this device still has a place. */
+  party?: { code: string } | null;
 };
 
-export function HomeScreen({ saved = null }: Props) {
+export function HomeScreen({ saved = null, party = null }: Props) {
   const router = useRouter();
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -24,7 +26,8 @@ export function HomeScreen({ saved = null }: Props) {
   const wide = window.width >= WIDE;
 
   // The poster gets the height that the choices leave, so everything fits without scrolling.
-  const choices = (small ? 200 : 268) + (saved ? (small ? 68 : 89) : 0);
+  const both = saved !== null && party !== null;
+  const choices = (small ? 200 : 268) + (saved || party ? (small ? 68 : 89) : 0) + (both ? 34 : 0);
   const room = window.height - insets.top - insets.bottom - choices - (small ? 24 : 64);
   const letter = Math.floor(clamp(room / posterHeight(1, 0.94), 56, Math.min(width / 3.3, 150)));
   // On a tall phone the records grow into what is left.
@@ -42,18 +45,35 @@ export function HomeScreen({ saved = null }: Props) {
             Hear a hit. Guess the year. Win the record.
           </AppText>
         )}
-        {saved && (
-          <ChoiceCard
-            look="signal"
-            icon="play"
-            title="Continue game"
-            text={saved.summary}
-            tight={small}
-            onPress={() => router.push('/local?continue=1')}
-          />
+        {(saved || party) && (
+          <View style={styles.pair}>
+            {party && (
+              <ChoiceCard
+                look="signal"
+                icon={saved ? undefined : 'play'}
+                title="Back to your party"
+                text={`Room ${party.code} kept your place`}
+                tight={small}
+                style={styles.half}
+                onPress={() => router.push('/party')}
+              />
+            )}
+            {saved && (
+              <ChoiceCard
+                look={party ? 'paper' : 'signal'}
+                icon={party ? undefined : 'play'}
+                title="Continue game"
+                text={saved.summary}
+                lines={party ? 2 : undefined}
+                tight={small}
+                style={styles.half}
+                onPress={() => router.push('/local?continue=1')}
+              />
+            )}
+          </View>
         )}
         <ChoiceCard
-          look={saved ? 'paper' : 'signal'}
+          look={party && saved ? 'dark' : saved || party ? 'paper' : 'signal'}
           icon="speaker"
           title="Host a party"
           text="Everyone plays on their own screen"
@@ -62,7 +82,7 @@ export function HomeScreen({ saved = null }: Props) {
         />
         <View style={styles.pair}>
           <ChoiceCard
-            look={saved ? 'dark' : 'paper'}
+            look={saved || party ? 'dark' : 'paper'}
             title="Join"
             text="I have a code"
             tight={small}

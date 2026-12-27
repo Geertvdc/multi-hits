@@ -56,7 +56,7 @@ export function LocalGameScreen({ playback, continueSaved = false, onExit }: Pro
     local.leave();
     onExit();
   };
-  const { view, colours: playerColours, handTo, playing } = game;
+  const { view, colours: playerColours, handTo, playing, wins, isFresh } = game;
   if (handTo !== null) {
     return (
       <HandOver
@@ -76,6 +76,8 @@ export function LocalGameScreen({ playback, continueSaved = false, onExit }: Pro
       send={local.send}
       sendAs={local.sendAs}
       playing={playing}
+      wins={wins}
+      freshAnswer={isFresh}
       jukebox={
         <JukeboxBar
           jukebox={jukebox}

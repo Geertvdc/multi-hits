@@ -17,28 +17,34 @@ type Props = {
   /** Change it to throw again. */
   burst?: string | number;
   pieces?: number;
+  /** Milliseconds until the last piece is gone. */
+  duration?: number;
   /** Colours to use, such as the winner's. All decades by default. */
   colour?: string;
 };
 
 /** Little records thrown into the air. Covers its parent, and shows nothing with reduced motion. */
-export function Confetti({ burst = 0, pieces = 36, colour }: Props) {
+export function Confetti({ burst = 0, pieces = 20, duration = motion.cheer, colour }: Props) {
   const still = useReducedMotion();
   if (still) return null;
-  return <Burst key={burst} seed={String(burst)} pieces={pieces} colour={colour} />;
+  return (
+    <Burst key={burst} seed={String(burst)} pieces={pieces} duration={duration} colour={colour} />
+  );
 }
 
-function Burst({ seed, pieces, colour }: { seed: string; pieces: number; colour?: string }) {
+type BurstProps = { seed: string; pieces: number; duration: number; colour?: string };
+
+function Burst({ seed, pieces, duration, colour }: BurstProps) {
   const window = useWindowDimensions();
   const progress = useSharedValue(0);
   const [done, setDone] = useState(false);
   const [items] = useState(() => throwPieces(seed, pieces));
 
   useEffect(() => {
-    progress.set(withTiming(1, { duration: motion.celebrate, easing: Easing.linear }));
-    const timer = setTimeout(() => setDone(true), motion.celebrate);
+    progress.set(withTiming(1, { duration, easing: Easing.linear }));
+    const timer = setTimeout(() => setDone(true), duration);
     return () => clearTimeout(timer);
-  }, [progress]);
+  }, [progress, duration]);
 
   if (done) return null;
   return (

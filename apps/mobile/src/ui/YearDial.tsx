@@ -26,9 +26,14 @@ type Props = {
   max?: number;
   label?: string;
   disabled?: boolean;
+  /** Shows the year in grey: it is only where the dial starts, not a choice. */
+  untouched?: boolean;
+  /** Less high, for short phones. */
+  low?: boolean;
 };
 
 const TAPE_HEIGHT = 100;
+const LOW_TAPE_HEIGHT = 68;
 const STEPS = [-10, -1, 1, 10] as const;
 
 /** A radio tuner for years: drag the tape, use the keys, or tap the year to type it. */
@@ -39,6 +44,8 @@ export function YearDial({
   max = new Date().getFullYear(),
   label = 'Year',
   disabled = false,
+  untouched = false,
+  low = false,
 }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const change = (by: number) => {
@@ -47,7 +54,7 @@ export function YearDial({
   };
 
   return (
-    <View style={[styles.dial, disabled && styles.disabled]}>
+    <View style={[styles.dial, low && styles.lowDial, disabled && styles.disabled]}>
       <TextInput
         accessibilityLabel={`${label}, type a year from ${min} to ${max}`}
         value={draft ?? String(value)}
@@ -64,15 +71,21 @@ export function YearDial({
           const digits = text.replace(/\D/g, '');
           setDraft(digits);
           const year = parseYear(digits, min, max);
-          if (year !== null && year !== value) onChange(year);
+          // Also the year it already shows: typing it makes it a choice.
+          if (year !== null && (untouched || year !== value)) onChange(year);
         }}
-        style={[styles.year, { color: decadeTheme(value).onDark }]}
+        style={[
+          styles.year,
+          low && styles.lowYear,
+          { color: untouched ? colours.control : decadeTheme(value).onDark },
+        ]}
       />
 
       <Tape
         value={value}
         min={min}
         max={max}
+        height={low ? LOW_TAPE_HEIGHT : TAPE_HEIGHT}
         disabled={disabled}
         onChange={onChange}
         slider={adjustable({
@@ -80,7 +93,7 @@ export function YearDial({
           value,
           min,
           max,
-          text: String(value),
+          text: untouched ? 'Not set yet' : String(value),
           step: 1,
           bigStep: 10,
           change,
@@ -112,9 +125,12 @@ export function YearDial({
   );
 }
 
-type TapeProps = Required<Omit<Props, 'label'>> & { slider: ReturnType<typeof adjustable> };
+type TapeProps = Required<Omit<Props, 'label' | 'untouched' | 'low'>> & {
+  height: number;
+  slider: ReturnType<typeof adjustable>;
+};
 
-function Tape({ value, min, max, disabled, onChange, slider }: TapeProps) {
+function Tape({ value, min, max, height, disabled, onChange, slider }: TapeProps) {
   const [width, setWidth] = useState(0);
   const x = useSharedValue(offsetOfYear(value, min));
   const start = useSharedValue(0);
@@ -192,10 +208,10 @@ function Tape({ value, min, max, disabled, onChange, slider }: TapeProps) {
       <View
         {...slider}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        style={styles.window}
+        style={[styles.window, { height }]}
       >
         <Animated.View style={[styles.tape, { left: width / 2 }, sliding]}>
-          <TapePrint min={min} max={max} />
+          <TapePrint min={min} max={max} height={height} />
         </Animated.View>
         <Svg width={24} height={52} style={[styles.needle, { left: width / 2 - 12 }]}>
           <Path
@@ -211,7 +227,15 @@ function Tape({ value, min, max, disabled, onChange, slider }: TapeProps) {
 }
 
 /** Every decade in its own colour, with a mark for every year. */
-const TapePrint = memo(function TapePrint({ min, max }: { min: number; max: number }) {
+const TapePrint = memo(function TapePrint({
+  min,
+  max,
+  height,
+}: {
+  min: number;
+  max: number;
+  height: number;
+}) {
   const blocks = [];
   for (let from = min; from <= max; from = (Math.floor(from / 10) + 1) * 10) {
     const to = Math.min(max, Math.floor(from / 10) * 10 + 9);
@@ -219,12 +243,12 @@ const TapePrint = memo(function TapePrint({ min, max }: { min: number; max: numb
   }
   return (
     // Half a year to the left, so the needle points at the middle of a year.
-    <View style={[styles.print, { marginLeft: -YEAR_WIDTH / 2 }]}>
+    <View style={[styles.print, { height, marginLeft: -YEAR_WIDTH / 2 }]}>
       {blocks.map(({ from, years }) => {
         const theme = decadeTheme(from);
         const width = years * YEAR_WIDTH;
         return (
-          <View key={from} style={[styles.block, { width, backgroundColor: theme.base }]}>
+          <View key={from} style={[styles.block, { width, height, backgroundColor: theme.base }]}>
             <AppText
               heading={false}
               allowFontScaling={false}
@@ -271,16 +295,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     width: '100%',
   },
+  lowDial: { gap: space.xs },
+  lowYear: { fontSize: 60, lineHeight: 62, height: 62, letterSpacing: -2.5 },
   window: {
-    height: TAPE_HEIGHT,
     overflow: 'hidden',
     backgroundColor: colours.raised,
     borderRadius: radii.sleeve,
     cursor: 'pointer',
   },
   tape: { position: 'absolute', top: 0, bottom: 0 },
-  print: { flexDirection: 'row', height: TAPE_HEIGHT },
-  block: { height: TAPE_HEIGHT, overflow: 'hidden' },
+  print: { flexDirection: 'row' },
+  block: { overflow: 'hidden' },
   decade: { paddingLeft: space.xs, paddingTop: space.xxs },
   marks: { position: 'absolute', left: 0, bottom: 0 },
   needle: { position: 'absolute', bottom: 0 },

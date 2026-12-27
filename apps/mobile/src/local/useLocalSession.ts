@@ -30,6 +30,10 @@ export interface LocalSession {
   readonly game: {
     readonly view: SessionView;
     readonly colours: Readonly<Record<string, PlayerColour>>;
+    /** Games won tonight, by player ID. */
+    readonly wins: Readonly<Record<string, number>>;
+    /** False for an answer that was already seen before the app was closed. */
+    readonly isFresh: boolean;
     /** Who must get the phone now: a player, `EVERYONE`, or null when it is in the right hands. */
     readonly handTo: string | null;
     readonly playing: boolean;
@@ -47,15 +51,43 @@ export interface LocalSession {
   readonly leave: () => void;
 }
 
+const NOBODY: readonly string[] = [];
+
+const missedIn = ({ session, missed }: LocalGame): readonly string[] =>
+  missed.round === session.round ? missed.playerIds : NOBODY;
+
+/** Shows the answer once everyone has guessed or run out of time. The rules wait for a guess. */
+function closeRound(game: LocalGame, now: number): LocalGame {
+  const { session } = game;
+  const missed = missedIn(game);
+  if (missed.length === 0 || session.phase !== 'answering') return game;
+  const { players } = viewFor(session, null, context(now));
+  if (players.some(({ id, answered }) => !answered && !missed.includes(id))) return game;
+  return { ...game, session: applyAction(session, null, { type: 'reveal' }, context(now)) };
+}
+
+/** By name, with the winners of this game once it is over. */
+function winsAfter({ wins }: LocalGame, view: SessionView): Record<string, number> {
+  const all = { ...wins };
+  for (const { id, name } of view.players) {
+    if (view.winnerIds.includes(id)) all[name] = (all[name] ?? 0) + 1;
+  }
+  return all;
+}
+
 /** Whose turn it is to hold the phone. */
-export function phoneBelongsTo(session: Session, view: SessionView): string {
+export function phoneBelongsTo(
+  session: Session,
+  view: SessionView,
+  missed: readonly string[] = [],
+): string {
   if (view.settings.mode === 'timeline') return session.activePlayerId ?? EVERYONE;
   if (view.phase === 'revealed') return EVERYONE;
   // Someone else starts each round, so nobody always has the longest time to think.
   const { players, turn } = view;
   const first = (turn - 1) % players.length;
   const order = [...players.slice(first), ...players.slice(0, first)];
-  return order.find(({ answered }) => !answered)?.id ?? EVERYONE;
+  return order.find(({ id, answered }) => !answered && !missed.includes(id))?.id ?? EVERYONE;
 }
 
 /** The one-phone game: the rules run in the app, and the phone goes from hand to hand. */
@@ -77,7 +109,7 @@ export function useLocalSession(playback: Playback): LocalSession {
       if (!current) return current;
       try {
         const session = next(current.session, at);
-        return session === current.session ? current : { ...current, session };
+        return session === current.session ? current : closeRound({ ...current, session }, at);
       } catch (error) {
         // Too late or tapped twice: the screen already shows what happened instead.
         if (error instanceof GameError) return current;
@@ -87,9 +119,12 @@ export function useLocalSession(playback: Playback): LocalSession {
   }, []);
 
   const session = game?.session;
+  const missed = game ? missedIn(game) : NOBODY;
   const isShared = { now, isHost: true, sharedDevice: true };
   const publicView = session ? viewFor(session, null, isShared) : null;
-  const owner = session && publicView ? phoneBelongsTo(session, publicView) : null;
+  const owner = session && publicView ? phoneBelongsTo(session, publicView, missed) : null;
+  // The answer they were looking at when the app closed is no news.
+  const [restoredRound, setRestoredRound] = useState<number | null>(null);
   const isOver = publicView !== null && publicView.endReason !== null;
   // When the songs run out there is no answer to gather round for.
   const isCutShort = isOver && publicView.phase !== 'revealed';
@@ -142,19 +177,41 @@ export function useLocalSession(playback: Playback): LocalSession {
 
   const viewerId = owner === EVERYONE ? null : owner;
   const turnEndsAt = turnTimer?.turn === turn ? turnTimer.endsAt : null;
+  const missTurn = useEffectEvent(() => {
+    if (!game || !viewerId || publicView?.phase !== 'answering') return;
+    const at = Date.now();
+    setNow(at);
+    const playerIds = [...missed, viewerId];
+    setGame(closeRound({ ...game, missed: { round: game.session.round, playerIds } }, at));
+  });
+  useEffect(() => {
+    if (turnEndsAt === null) return;
+    const timer = setTimeout(missTurn, turnEndsAt - Date.now());
+    return () => clearTimeout(timer);
+  }, [turnEndsAt]);
+
   const view = useMemo(() => {
     if (!session) return null;
     const own = viewFor(session, viewerId, { now, isHost: true, sharedDevice: true });
-    return own.settings.mode === 'timeline' ? own : { ...own, deadlineAt: turnEndsAt };
-  }, [session, viewerId, now, turnEndsAt]);
+    if (own.settings.mode === 'timeline') return own;
+    const players = own.players.map((player) =>
+      missed.includes(player.id) ? { ...player, answered: true } : player,
+    );
+    return { ...own, players, deadlineAt: turnEndsAt };
+  }, [session, missed, viewerId, now, turnEndsAt]);
 
   const begin = (next: LocalGame) => {
     setNow(Date.now());
+    setRestoredRound(null);
     setHolder(null);
     setGame(next);
   };
 
-  const start = (players: readonly LocalPlayer[], settings: Settings) => {
+  const start = (
+    players: readonly LocalPlayer[],
+    settings: Settings,
+    wins: LocalGame['wins'] = {},
+  ) => {
     const seats = players.map(({ name }, index) => ({ id: `p${index + 1}`, name }));
     const deck = buildDeck({ settings, seats, random: Math.random });
     const songs = deck.slice(0, neededSongs(settings, seats.length) + RESERVE);
@@ -163,18 +220,33 @@ export function useLocalSession(playback: Playback): LocalSession {
       id: at,
       session: createSession({ settings, seats, songs, now: at }),
       colours: Object.fromEntries(players.map(({ colour }, index) => [seats[index]!.id, colour])),
+      wins,
+      missed: { round: 0, playerIds: [] },
     });
   };
 
   return {
-    game: game && view ? { view, colours: game.colours, handTo, playing } : null,
+    game:
+      game && view
+        ? {
+            view,
+            colours: game.colours,
+            wins: Object.fromEntries(
+              view.players.map(({ id, name }) => [id, winsAfter(game, view)[name] ?? 0]),
+            ),
+            isFresh: view.round !== restoredRound,
+            handTo,
+            playing,
+          }
+        : null,
     jukebox,
-    start,
+    start: (players, settings) => start(players, settings),
     resume: async () => {
       const saved = await loadGame();
       if (!saved) return false;
       // The clock ran on while the app was closed. The time starts again with the music.
       begin({ ...saved, session: { ...saved.session, deadlineAt: null } });
+      if (saved.session.phase === 'revealed') setRestoredRound(saved.session.round);
       return true;
     },
     take: () => {
@@ -185,11 +257,11 @@ export function useLocalSession(playback: Playback): LocalSession {
     sendAs: (playerId, action) =>
       change((current, at) => applyAction(current, playerId, action, context(at))),
     playAgain: () => {
-      if (!game) return;
+      if (!game || !view) return;
       const { players, settings } = game.session;
       const seats = players.map(({ id, name }) => ({ name, colour: game.colours[id]! }));
       // Someone else goes first this time.
-      start([...seats.slice(1), seats[0]!], settings);
+      start([...seats.slice(1), seats[0]!], settings, winsAfter(game, view));
     },
     leave: () => setGame(null),
   };

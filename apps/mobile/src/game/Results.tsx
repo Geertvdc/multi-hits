@@ -1,12 +1,13 @@
 import type { PlayerView } from '@multi-hits/game';
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { CONTENT_WIDTH, fonts, playerColours, space } from '../theme';
+import { CONTENT_WIDTH, fonts, motion, playerColours, space } from '../theme';
 import { AppText, Button, Confetti, PlayerRow, Screen, Timeline } from '../ui';
+import { Awards } from './Awards';
 import { type Game, listNames, upperFirst } from './game';
 import { GoldRecord } from './GoldRecord';
-import { endLabel, winnerTitle } from './wording';
+import { endLabel, tonightLabel, winnerTitle } from './wording';
 
 /** Highest score first. Equal scores share a place. */
 export function ranking(players: readonly PlayerView[]): { player: PlayerView; place: number }[] {
@@ -20,6 +21,8 @@ export function ranking(players: readonly PlayerView[]): { player: PlayerView; p
 
 /** Archivo Black letters are about this wide, in letter heights. */
 const LETTER = 0.68;
+/** Winners come first: this long, a tap that was meant for the last song does nothing. */
+const HOLD_MS = 800;
 
 export function Results({ game }: { game: Game }) {
   const { view, identity, isYou, whose, sharedDevice } = game;
@@ -30,9 +33,15 @@ export function Results({ game }: { game: Game }) {
   const isDraw = winners.length > 1;
   const title = winnerTitle(game);
   const longest = Math.max(...title.split(' ').map((word) => word.length));
-  const fontSize = Math.min(68, width / (longest * LETTER));
+  // On one line when that still looks like a poster, which leaves room for everybody else.
+  const inOneLine = width / (title.length * 0.62);
+  const fontSize = Math.min(68, inOneLine >= 38 ? inOneLine : width / (longest * LETTER));
+  const tonight = tonightLabel(game);
+  const held = useHold(HOLD_MS);
   const shown = winners.slice(0, 4);
-  const size = Math.min(window.height * 0.3, isDraw ? (width / shown.length) * 1.1 : 250, 250);
+  // The ranking has to fit below it.
+  const most = Math.max(100, 170 - Math.max(0, view.players.length - 3) * 25);
+  const size = Math.min(window.height * 0.2, isDraw ? (width / shown.length) * 1.1 : most, most);
   const celebrates = sharedDevice || winners.some(({ id }) => isYou(id)) || view.you === null;
   const crates = isTimeline ? winners.slice(0, 3) : [];
 
@@ -43,7 +52,7 @@ export function Results({ game }: { game: Game }) {
           size="large"
           label="Play again"
           icon="replay"
-          disabled={game.paused}
+          disabled={game.paused || held}
           onPress={game.onPlayAgain}
         />
       )}
@@ -57,7 +66,19 @@ export function Results({ game }: { game: Game }) {
 
   return (
     <View style={styles.flex}>
-      <Screen footer={footer} style={styles.content}>
+      <Screen
+        footer={footer}
+        style={styles.content}
+        behind={
+          celebrates && winners[0] ? (
+            <Confetti
+              pieces={60}
+              duration={motion.celebrate}
+              colour={playerColours[identity(winners[0].id).colour].fill}
+            />
+          ) : undefined
+        }
+      >
         {game.banner}
         <View style={styles.prizes}>
           {shown.map(({ id }, index) => (
@@ -84,7 +105,14 @@ export function Results({ game }: { game: Game }) {
           <AppText tone="muted" align="center">
             {endLabel(game)}
           </AppText>
+          {tonight !== null && (
+            <AppText variant="strong" align="center">
+              {tonight}
+            </AppText>
+          )}
         </View>
+
+        <Awards game={game} awards={view.awards} width={width} />
 
         <View>
           {ranking(view.players).map(({ player, place }) => (
@@ -97,6 +125,7 @@ export function Results({ game }: { game: Game }) {
                   {...identity(player.id)}
                   you={isYou(player.id)}
                   offline={!player.online}
+                  dense
                   score={player.score}
                   scoreUnit={isTimeline ? 'records' : 'points'}
                 />
@@ -115,18 +144,25 @@ export function Results({ game }: { game: Game }) {
         {/* The music may still be on. */}
         {game.jukebox}
       </Screen>
-      {celebrates && winners[0] && (
-        <Confetti pieces={60} colour={playerColours[identity(winners[0].id).colour].fill} />
-      )}
     </View>
   );
 }
 
+/** True for a while after the screen came up. */
+function useHold(ms: number): boolean {
+  const [holds, setHolds] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setHolds(false), ms);
+    return () => clearTimeout(timer);
+  }, [ms]);
+  return holds;
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  content: { gap: space.l },
+  content: { gap: space.m },
   prizes: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  title: { gap: space.xs },
+  title: { gap: space.xxs },
   ranked: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   place: { width: 24 },
 });

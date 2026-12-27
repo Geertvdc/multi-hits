@@ -2,7 +2,16 @@ import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { colours, radii, space } from '../theme';
-import { AppText, CountdownRing, Icon, IconButton, PlayerBadge, Screen, TokenPips } from '../ui';
+import {
+  AppText,
+  CountdownRing,
+  hasReached,
+  Icon,
+  IconButton,
+  PlayerBadge,
+  Screen,
+  TokenPips,
+} from '../ui';
 import { Tactile } from '../ui/Tactile';
 import { type Game, listNames } from './game';
 import { roundLabel, type Verdict } from './wording';
@@ -11,18 +20,22 @@ type Props = {
   game: Game;
   footer: ReactNode;
   children: ReactNode;
+  /** Between the background and the content. */
+  behind?: ReactNode;
 };
 
 /** The parts that every moment of a round has in common. */
-export function Frame({ game, footer, children }: Props) {
+export function Frame({ game, footer, children, behind }: Props) {
   const { view, banner, jukebox } = game;
+  const short = useIsShort();
   return (
     <Screen
       // Starts at the top again for the answer.
       key={view.phase === 'revealed' ? 'answer' : 'question'}
       header={<Header game={game} />}
       footer={footer}
-      style={[styles.content, view.phase === 'revealed' && styles.answer]}
+      behind={behind}
+      style={[styles.content, short && styles.short, view.phase === 'revealed' && styles.answer]}
     >
       {(banner || jukebox) && (
         <View style={styles.messages}>
@@ -36,11 +49,15 @@ export function Frame({ game, footer, children }: Props) {
 }
 
 function Header({ game }: { game: Game }) {
-  const { view, active, you, isYou, identity } = game;
+  const { view, active, you, isYou, identity, suspense } = game;
   const small = useWindowDimensions().width < 360;
   const isTimeline = view.settings.mode === 'timeline';
   const person = isTimeline ? active : you;
   const seconds = view.settings.answerSeconds ?? 0;
+  // The new score would give the answer away.
+  const result = view.results.find(({ playerId }) => playerId === person?.id);
+  const hidden = hasReached(suspense.step, 'score') ? 0 : (result?.points ?? 0);
+  const score = (person?.score ?? 0) - hidden;
 
   return (
     <View style={styles.header}>
@@ -62,9 +79,9 @@ function Header({ game }: { game: Game }) {
       </View>
       {isTimeline && person && <Tokens count={person.tokens} />}
       {!isTimeline && person && (
-        <View accessible accessibilityLabel={`${person.score} points`} style={styles.points}>
+        <View accessible accessibilityLabel={`${score} points`} style={styles.points}>
           <AppText variant="heading" heading={false}>
-            {person.score}
+            {score}
           </AppText>
           {!small && (
             <AppText variant="small" tone="muted">
@@ -111,9 +128,12 @@ export function Headline({ headline, detail, tone }: Omit<Verdict, 'celebrate'>)
   );
 }
 
+/** Phones on which every line counts. */
+export const useIsShort = (): boolean => useWindowDimensions().height < 640;
+
 /** Largest size for the record. Short phones keep what is below it in view. */
 export function useStageSize(size: number): number {
-  return useWindowDimensions().height < 640 ? size * 0.55 : size;
+  return useIsShort() ? 90 : size;
 }
 
 /** A short explanation above the buttons. */
@@ -268,6 +288,7 @@ export function useMoment(key: string, effect: () => void) {
 
 const styles = StyleSheet.create({
   content: { justifyContent: 'space-between', gap: space.m },
+  short: { gap: space.xs, paddingBottom: space.xs },
   answer: { justifyContent: 'flex-start', gap: space.l },
   messages: { gap: space.xs },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 60 },

@@ -17,6 +17,8 @@ type Props = PlayerIdentity & {
   jukebox?: boolean;
   offline?: boolean;
   you?: boolean;
+  /** Games won tonight, on a small crown. Zero shows nothing. */
+  wins?: number;
 };
 
 export function describePlayer({
@@ -25,8 +27,16 @@ export function describePlayer({
   host,
   jukebox,
   offline,
-}: Pick<Props, 'name' | 'you' | 'host' | 'jukebox' | 'offline'>): string {
-  return [name, you && 'you', host && 'host', jukebox && 'plays the music', offline && 'offline']
+  wins = 0,
+}: Pick<Props, 'name' | 'you' | 'host' | 'jukebox' | 'offline' | 'wins'>): string {
+  return [
+    name,
+    you && 'you',
+    host && 'host',
+    jukebox && 'plays the music',
+    offline && 'offline',
+    wins > 0 && `won ${wins} ${wins === 1 ? 'game' : 'games'}`,
+  ]
     .filter(Boolean)
     .join(', ');
 }
@@ -41,6 +51,7 @@ export function PlayerBadge({
   jukebox = false,
   offline = false,
   you = false,
+  wins = 0,
 }: Props) {
   const side = sizes[size];
   const { fill, ink } = playerColours[colour];
@@ -54,7 +65,7 @@ export function PlayerBadge({
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={describePlayer({ name, you, host, jukebox, offline })}
+      accessibilityLabel={describePlayer({ name, you, host, jukebox, offline, wins })}
       style={styles.badge}
     >
       <View style={{ width: side, height: side }}>
@@ -78,6 +89,14 @@ export function PlayerBadge({
             {initials(name)}
           </AppText>
         </View>
+        {!showName && size !== 's' && wins > 0 && (
+          <View style={styles.wins}>
+            <Icon name="crown" size={13} colour={colours.ink} />
+            <AppText allowFontScaling={false} style={styles.winCount}>
+              {wins}
+            </AppText>
+          </View>
+        )}
         {!showName && size !== 's' && (
           <View style={[styles.corner, { right: overhang }]}>
             {roles.map((role) => (
@@ -122,6 +141,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  wins: {
+    position: 'absolute',
+    top: -6,
+    right: -14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    height: 24,
+    paddingHorizontal: 6,
+    borderRadius: radii.control,
+    backgroundColor: colours.signal,
+    borderWidth: 1.5,
+    borderColor: colours.background,
+  },
+  winCount: { fontFamily: fonts.display, fontSize: 13, lineHeight: 18, color: colours.ink },
   name: { flexShrink: 1 },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.xs - 2 },
   shrink: { flexShrink: 1 },

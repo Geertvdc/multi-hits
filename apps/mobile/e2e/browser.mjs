@@ -233,6 +233,16 @@ class Page {
     await sleep(60);
   }
 
+  /** Taps the screen while the answer is still coming. Does nothing at other times. */
+  async skipReveal() {
+    const isComing = `document.querySelector('[data-testid="skip-reveal"]') !== null`;
+    if (!(await this.evaluate(isComing))) return;
+    const point = { x: this.size.width / 2, y: this.size.height / 2 };
+    const mouse = { ...point, button: 'left', clickCount: 1 };
+    await this.send('Input.dispatchMouseEvent', { ...mouse, type: 'mousePressed', buttons: 1 });
+    await this.send('Input.dispatchMouseEvent', { ...mouse, type: 'mouseReleased', buttons: 0 });
+  }
+
   async fill(label, text) {
     await this.until(`field "${label}"`, () =>
       this.evaluate(`(() => {

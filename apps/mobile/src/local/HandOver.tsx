@@ -5,8 +5,9 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Announcement } from '../game/Announcement';
 import { LeaveSheet } from '../game/GameMenu';
+import { Nameplate } from '../game/Nameplate';
 import { roundLabel } from '../game/wording';
-import { CONTENT_WIDTH, playerColours, space, typeScale } from '../theme';
+import { CONTENT_WIDTH, space } from '../theme';
 import { AppText, Button, IconButton, Screen } from '../ui';
 import { EVERYONE } from './useLocalSession';
 
@@ -41,7 +42,7 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
         : 'You are in the middle of a song.'
       : done === 0
         ? 'You guess first. Keep the year to yourself!'
-        : `${done} of ${view.players.length} have guessed. No peeking!`;
+        : `${done} of ${view.players.length} have had their turn. No peeking!`;
 
   return (
     <View style={styles.fill}>
@@ -77,30 +78,11 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
           {forAll ? 'All\nguesses\nare in' : 'Pass\nthe phone\nto'}
         </AppText>
         {!forAll && (
-          <View style={styles.strip}>
-            <View
-              style={[
-                styles.nameplate,
-                { backgroundColor: playerColours[colours[player.id] ?? 'sand'].fill },
-              ]}
-            >
-              <AppText
-                variant="hero"
-                numberOfLines={1}
-                maxFontSizeMultiplier={1}
-                style={[
-                  typeScale.hero,
-                  {
-                    fontSize: nameSize,
-                    lineHeight: nameSize * 1.15,
-                    color: playerColours[colours[player.id] ?? 'sand'].ink,
-                  },
-                ]}
-              >
-                {player.name}
-              </AppText>
-            </View>
-          </View>
+          <Nameplate
+            lines={[player.name]}
+            colour={colours[player.id] ?? 'sand'}
+            fontSize={nameSize}
+          />
         )}
         <AppText>{line}</AppText>
       </Screen>
@@ -119,11 +101,4 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 60 },
   content: { justifyContent: 'center', gap: space.l },
-  /** From edge to edge, with room for the tilt. */
-  strip: { marginHorizontal: -space.m, paddingVertical: space.s, overflow: 'hidden' },
-  nameplate: {
-    paddingHorizontal: space.l,
-    paddingVertical: space.m,
-    transform: [{ rotate: '-2deg' }, { scaleX: 1.04 }],
-  },
 });

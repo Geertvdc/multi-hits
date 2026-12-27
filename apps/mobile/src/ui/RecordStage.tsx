@@ -10,6 +10,8 @@ type Props = {
   question: string;
   /** Replaces the question once the player has chosen, such as "Between 1984 and 1991". */
   claim?: string | null;
+  /** Whose claim it is, such as "You say". */
+  claimedBy?: string;
   playing: boolean;
   /** Smaller when there is more to do below the record. */
   maxSize?: number;
@@ -19,7 +21,7 @@ type Props = {
 const LONGEST_WORD = 4.95;
 
 /** The question in poster lettering over the turning record, which runs off the screen. */
-export function RecordStage({ question, claim = null, playing, maxSize = 300 }: Props) {
+export function RecordStage({ question, claim = null, claimedBy, playing, maxSize = 300 }: Props) {
   const window = useWindowDimensions();
   const [width, setWidth] = useState(0);
   // Gives way on small phones, so the crate below stays in view.
@@ -27,12 +29,16 @@ export function RecordStage({ question, claim = null, playing, maxSize = 300 }: 
   const scale = size / 300;
   /** Up to the label of the record. */
   const room = width - 0.49 * size - 12;
-  const claimSize = Math.min(46, room / LONGEST_WORD, size / 3.15);
+  /** Too low for three lines of poster lettering. */
+  const low = size < 130;
+  const claimSize = Math.min(low ? 29 : 46, room / LONGEST_WORD, size / 3.15);
+  const questionSize = low ? 31 : typeScale.hero.fontSize! * scale;
   /** From our edge to that of the screen, where the record is cut off. */
   const margin = Math.max(0, (window.width - width) / 2);
 
   return (
     <View
+      testID="record-stage"
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={[styles.stage, { height: size }]}
     >
@@ -54,26 +60,34 @@ export function RecordStage({ question, claim = null, playing, maxSize = 300 }: 
                 maxFontSizeMultiplier={1}
                 accessibilityLabel={question.replaceAll('\n', ' ')}
                 style={{
-                  fontSize: typeScale.hero.fontSize! * scale,
-                  lineHeight: typeScale.hero.lineHeight! * scale,
+                  fontSize: questionSize,
+                  lineHeight: questionSize * 0.97,
+                  letterSpacing: typeScale.hero.letterSpacing! * (questionSize / 68),
                 }}
               >
-                {question}
+                {low ? question.replaceAll('\n', ' ') : question}
               </AppText>
             ) : (
-              <AppText
-                variant="display"
-                maxFontSizeMultiplier={1}
-                tone="signal"
-                style={{
-                  fontSize: claimSize,
-                  lineHeight: claimSize * 1.05,
-                  // Breaks before the first year, also where there is room for more.
-                  maxWidth: Math.min(room, claimSize * 6),
-                }}
-              >
-                {claim}
-              </AppText>
+              <>
+                {claimedBy !== undefined && (
+                  <AppText variant="strong" numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                    {claimedBy}
+                  </AppText>
+                )}
+                <AppText
+                  variant="display"
+                  maxFontSizeMultiplier={1}
+                  tone="signal"
+                  style={{
+                    fontSize: claimSize,
+                    lineHeight: claimSize * 1.05,
+                    // Breaks before the first year, also where there is room for more.
+                    maxWidth: low ? room : Math.min(room, claimSize * 6),
+                  }}
+                >
+                  {claim}
+                </AppText>
+              </>
             )}
           </View>
         </>

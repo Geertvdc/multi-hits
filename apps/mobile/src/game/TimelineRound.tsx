@@ -2,21 +2,33 @@ import { MAX_TOKENS } from '@multi-hits/game';
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { space } from '../theme';
+import { CONTENT_WIDTH, space } from '../theme';
 import {
   AppText,
   Button,
+  Entrance,
   gapLabel,
+  hasReached,
   PlayerBadge,
   RecordStage,
   Segmented,
   Timeline,
   type TimelineMarker,
 } from '../ui';
-import { Frame, Note, Outcome, PlayerTile, Progress, useStageSize, waitingLabel } from './Frame';
-import { type Game, lowerFirst, useStatePer } from './game';
+import {
+  Frame,
+  Note,
+  Outcome,
+  PlayerTile,
+  Progress,
+  useIsShort,
+  useStageSize,
+  waitingLabel,
+} from './Frame';
+import { type Game, lowerFirst, useLastMoment, useStatePer } from './game';
+import { Nameplate } from './Nameplate';
 import { Reveal } from './Reveal';
-import { yearsBeforeReveal } from './wording';
+import { timelineVerdict, yearsBeforeReveal } from './wording';
 
 type Props = { game: Game; onShowResults: (() => void) | undefined };
 
@@ -39,6 +51,7 @@ function Question({ game }: { game: Game }) {
   const [slot, setSlot] = useStatePer<number | null>(moment, null);
   const [bettorId, setBettorId] = useStatePer<string | null>(moment, null);
   const stage = useStageSize(isBetting ? 210 : 300);
+  const short = useIsShort();
   const sideButton = useWindowDimensions().width < 360 ? 'medium' : 'large';
   const [shelf, setShelf] = useState<'theirs' | 'mine'>('theirs');
 
@@ -76,6 +89,24 @@ function Question({ game }: { game: Game }) {
         })),
       ]
     : [];
+
+  /** Whoever is betting on this screen. */
+  const better = betting ? game.you : bettor;
+  const claimedBy = !isBetting
+    ? undefined
+    : claim === null
+      ? isYou(active.id)
+        ? 'You say'
+        : `${active.name} says`
+      : better && !isYou(better.id)
+        ? `${better.name} says`
+        : 'You say';
+
+  // A gap that was chosen but not confirmed still counts when the time is up. A bet does not: it
+  // costs a token, so only the player spends it.
+  useLastMoment(view, () => {
+    if (placing && chosen !== null && !paused) send({ type: 'place', slot: chosen });
+  });
 
   const canLookAtOwn =
     !sharedDevice && !placing && !betting && game.you !== undefined && !isYou(active.id);
@@ -178,16 +209,25 @@ function Question({ game }: { game: Game }) {
 
   return (
     <Frame game={game} footer={footer}>
-      <RecordStage playing={playing} question={question} claim={claim ?? placed} maxSize={stage} />
+      <RecordStage
+        playing={playing}
+        question={question}
+        claim={claim ?? placed}
+        claimedBy={claimedBy}
+        maxSize={stage}
+      />
 
       {isBetting && placed !== null && (
         <View style={styles.group}>
-          <View style={styles.claim}>
-            <PlayerBadge {...identity(active.id)} size="s" />
-            <AppText variant="strong" style={styles.flex}>
-              {isYou(active.id) ? 'You say' : `${active.name} says`} {lowerFirst(placed)}.
-            </AppText>
-          </View>
+          {/* The poster already says it, until somebody picks another gap. */}
+          {claim !== null && !short && (
+            <View style={styles.claim}>
+              <PlayerBadge {...identity(active.id)} size="s" />
+              <AppText variant="strong" style={styles.flex}>
+                {isYou(active.id) ? 'You say' : `${active.name} says`} {lowerFirst(placed)}.
+              </AppText>
+            </View>
+          )}
           {bettors.length > 0 && (
             <>
               <AppText variant="small" tone="muted">
@@ -242,6 +282,7 @@ function Question({ game }: { game: Game }) {
             songs={active.timeline}
             openSlots={openSlots}
             selectedSlot={chosen}
+            selectedBy={better && identity(better.id)}
             onSelectSlot={pick}
             markers={markers}
           />
@@ -255,6 +296,7 @@ function Answer({ game, onShowResults }: Props) {
   const { view, can, send, paused, isYou, nameOf, whose, player } = game;
   const winner = player(view.songWinnerId);
   const shelfOf = winner ?? game.active;
+  const stolen = winner !== undefined && winner.id !== view.activePlayerId;
   const years = yearsBeforeReveal(game);
   const bets = view.results.filter(({ playerId }) => playerId !== view.activePlayerId);
   const hasRoom = game.active !== undefined && game.active.tokens < MAX_TOKENS;
@@ -270,8 +312,8 @@ function Answer({ game, onShowResults }: Props) {
       <Button
         variant="secondary"
         icon="plus"
-        label="Named the artist and title"
-        accessibilityHint={`Gives ${nameOf(view.activePlayerId)} 1 token`}
+        label={`${nameOf(view.activePlayerId)} named it: +1 token`}
+        accessibilityHint="For the artist and the title"
         disabled={paused}
         onPress={() => send({ type: 'awardBonus' })}
       />
@@ -279,7 +321,12 @@ function Answer({ game, onShowResults }: Props) {
   );
 
   return (
-    <Reveal game={game} onShowResults={onShowResults} extra={bonus}>
+    <Reveal
+      game={game}
+      onShowResults={onShowResults}
+      extra={bonus}
+      headline={stolen ? <Theft game={game} thiefId={winner.id} /> : undefined}
+    >
       {bets.length > 0 && (
         <View>
           {bets.map(({ playerId, answer, correct }) => {
@@ -311,6 +358,31 @@ function Answer({ game, onShowResults }: Props) {
         />
       )}
     </Reveal>
+  );
+}
+
+/** The thief's strip, pulled across the screen. */
+function Theft({ game, thiefId }: { game: Game; thiefId: string }) {
+  const { headline, detail } = timelineVerdict(game);
+  const window = useWindowDimensions();
+  const width = Math.min(window.width - 2 * space.l, CONTENT_WIDTH);
+  // Poster letters are about 0.64 as wide as they are high.
+  const fitting = (text: string) => width / (text.length * 0.64);
+  const oneLine = fitting(headline);
+  const split = headline.lastIndexOf(' ', headline.lastIndexOf(' ') - 1);
+  const lines = oneLine >= 30 ? [headline] : [headline.slice(0, split), headline.slice(split + 1)];
+  return (
+    <View>
+      <Entrance shown={hasReached(game.suspense.step, 'verdict')} way="side">
+        <Nameplate
+          slim
+          lines={lines}
+          colour={game.identity(thiefId).colour}
+          fontSize={Math.min(52, ...lines.map(fitting))}
+        />
+      </Entrance>
+      <AppText variant="strong">{detail}</AppText>
+    </View>
   );
 }
 
