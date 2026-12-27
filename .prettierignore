@@ -5,3 +5,4 @@ coverage/
 dist/
 apps/mobile/ios/
 apps/mobile/android/
+packages/catalog/src/songs.json
