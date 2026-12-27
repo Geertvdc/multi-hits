@@ -28,3 +28,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      # A whole party in three browsers, against the real server and web build
+      - run: pnpm --filter @multi-hits/mobile build:web
+      - run: pnpm test:party
+        env:
+          CHROME: google-chrome

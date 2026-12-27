@@ -11,6 +11,7 @@ import {
 } from '@multi-hits/protocol';
 import { WebSocketServer, type WebSocket } from 'ws';
 
+import { networkOrigins } from './addresses';
 import type { GameLibrary } from './game';
 import { AttemptLimit, RateLimit } from './limits';
 import { describeError, type Log } from './log';
@@ -73,8 +74,17 @@ export function createPartyServer(options: ServerOptions): PartyServer {
   const newRooms = new AttemptLimit(newRoomsPerMinute, MINUTE);
 
   const http = createServer((request, response) => {
-    if (request.url?.split('?', 1)[0] === '/health') {
+    const path = request.url?.split('?', 1)[0];
+    if (path === '/health') {
       sendText(response, 200, 'ok');
+      return;
+    }
+    // For a host who opened the page on this computer and wants to share a link that works.
+    if (path === '/api/addresses') {
+      const { port } = http.address() as AddressInfo;
+      sendText(response, 200, JSON.stringify({ origins: networkOrigins(port) }), {
+        'Content-Type': 'application/json; charset=utf-8',
+      });
       return;
     }
     serveStatic(webRoot, request, response).catch((error: unknown) => {

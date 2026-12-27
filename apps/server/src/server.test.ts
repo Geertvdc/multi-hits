@@ -335,6 +335,8 @@ describe('web pages', () => {
     expect((await get('/missing.js')).status).toBe(404);
     expect((await get('/', 'POST')).status).toBe(405);
     expect(await get('/health')).toMatchObject({ status: 200, body: 'ok' });
+    const { origins } = JSON.parse((await get('/api/addresses')).body) as { origins: string[] };
+    for (const origin of origins) expect(origin).toMatch(new RegExp(`^http://[\\d.]+:${port}$`));
     await rm(join(folder, 'dist'), { recursive: true });
     const page = await get('/join/ABCD');
     expect(page.status).toBe(503);
