@@ -1,3 +1,4 @@
+import { isTimelineMode } from '@multi-hits/game';
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -44,7 +45,7 @@ export function Reveal({ game, onShowResults, headline, extra, children }: Props
   const done = hasReached(step, 'score');
   const level = encoreNote(game);
 
-  const waitsFor = view.settings.mode === 'timeline' ? game.active?.name : undefined;
+  const waitsFor = isTimelineMode(view.settings.mode) ? game.active?.name : undefined;
   /** For whoever was still tapping when the answer came. */
   const whenSettled = (act: () => void) => () => {
     if (settled) act();

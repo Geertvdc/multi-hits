@@ -1,9 +1,13 @@
 import { expect, test } from 'vitest';
 
 import {
+  contestantCount,
   ENCORE_ROUNDS,
+  isTeamMode,
+  isTimelineMode,
   LIMITS,
   MAX_TOKENS,
+  peopleIn,
   removePlayer,
   setOnline,
   startTimer,
@@ -23,6 +27,7 @@ const ALL_ACTIONS: ActionType[] = [
   'pass',
   'guessYear',
   'guessOwner',
+  'suggest',
   'reveal',
   'awardBonus',
   'next',
@@ -69,6 +74,7 @@ function playGame(mode: Mode, seed: number): string {
   const players = ids.map((id, index) => ({
     id,
     name: id,
+    ...(isTeamMode(mode) && { team: index % 2 ? ('B' as const) : ('A' as const) }),
     favourites: songs
       .filter((_, i) => i % ids.length === index || i % 7 === index)
       .map((s) => s.id),
@@ -94,6 +100,8 @@ function playGame(mode: Mode, seed: number): string {
         return { type, year: int(1960, 2020) };
       case 'guessOwner':
         return { type, playerId: pick(view.players).id };
+      case 'suggest':
+        return { type, answer: view.openSlots.length > 0 ? pick(view.openSlots) : 0 };
       default:
         return { type };
     }
@@ -108,8 +116,11 @@ function playGame(mode: Mode, seed: number): string {
     else if (chance < 0.15) session = startTimer(session, now);
     else if (chance < 0.25) session = tick(session, now);
     else {
-      const hostId = session.players[0]!.id;
-      const actor = random() < 0.05 ? null : pick(session.players).id;
+      const people = peopleIn(see(session, null));
+      const hostId = people[0]!.id;
+      // On a shared phone a team acts as a whole.
+      const actors = sharedDevice ? [...people, ...session.players] : people;
+      const actor = random() < 0.05 ? null : pick(actors).id;
       const rights = {
         now,
         sharedDevice,
@@ -121,7 +132,9 @@ function playGame(mode: Mode, seed: number): string {
         const code = codeOf(() => act(session, actor, actionOf(type, view), rights));
         check((code === null) === view.can.includes(type), `${type} by ${actor}: ${code}`);
       }
-      const usesSlots = view.can.includes('place') || view.can.includes('challenge');
+      const usesSlots = ['place', 'challenge', 'suggest'].some((type) =>
+        view.can.includes(type as ActionType),
+      );
       check(view.openSlots.length > 0 === usesSlots, 'open slots');
       // Hosts rarely reveal early or skip, otherwise no game would be played.
       const sensible = view.can.filter(
@@ -143,8 +156,13 @@ function playGame(mode: Mode, seed: number): string {
     }
     const view = see(session, null, { now });
     const mostRounds = view.settings.rounds + ENCORE_ROUNDS;
-    check(mode === 'timeline' || view.turn <= mostRounds, 'too many rounds');
+    check(isTimelineMode(mode) || view.turn <= mostRounds, 'too many rounds');
     check(session.history.length <= view.turn, 'too much history');
+    check(session.players.length <= contestantCount(mode, ids.length), 'too many sides');
+    check(
+      session.teams.every(({ members }) => members.length > 0) || view.endReason !== null,
+      'an empty team plays on',
+    );
     const honoured = new Set(view.awards.map(({ playerId }) => playerId));
     check(honoured.size === view.awards.length && honoured.size <= 3, 'awards not shared out');
     check(view.awards.length === 0 || view.endReason !== null, 'awards before the end');
@@ -158,11 +176,11 @@ function playGame(mode: Mode, seed: number): string {
   throw new Error(`${mode} game ${seed} did not end.`);
 }
 
-test.each(['timeline', 'year', 'whose'] as const)(
+test.each(['timeline', 'year', 'whose', 'teamTimeline'] as const)(
   `${GAMES} random games of %s keep to the rules and end`,
   (mode) => {
     const reasons = new Set(Array.from({ length: GAMES }, (_, seed) => playGame(mode, seed + 1)));
-    const usual = mode === 'timeline' ? 'target' : 'rounds';
+    const usual = isTimelineMode(mode) ? 'target' : 'rounds';
     expect([...reasons].sort()).toEqual(['songsOut', 'tooFewPlayers', usual].sort());
   },
   60_000,

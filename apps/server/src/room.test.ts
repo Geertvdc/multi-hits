@@ -295,11 +295,14 @@ describe('Room', () => {
       expect(ann.playback.at(-1)).toMatchObject({ command: 'stop' });
     });
 
-    /** Everyone guesses the same, except Bo when `boMisses`. */
+    /** Everyone guesses right, except Bo when `boMisses`. */
     const playToEnd = (boMisses = false) => {
       while (ann.room.session!.endReason === null) {
         for (const device of [ann, bo, cy]) {
-          const year = device === bo && boMisses ? 1900 : 1980;
+          // Bo is fifty years off, the others are always right, so luck plays no part.
+          const { uri } = ann.playback.findLast(({ command }) => command === 'play')!;
+          const year =
+            testSongs.find((song) => song.uri === uri)!.year - (device === bo && boMisses ? 50 : 0);
           const { round } = device.room.session!;
           say(device, { type: 'action', round, action: { type: 'guessYear', year } });
         }
@@ -382,5 +385,67 @@ describe('Room', () => {
     wait(OFFLINE);
     enter('bo');
     expect(ann.room.players.map(({ name }) => name)).toEqual(['Ann', 'bo']);
+  });
+
+  describe('teams', () => {
+    const teams = (device: Device) => device.room.players.map(({ team }) => team).join('');
+    const four = () => ['Ann', 'Bo', 'Cas', 'Dee'].map((name) => enter(name));
+
+    it('fills the smallest team, and lets people move themselves', () => {
+      const [ann, bo] = four() as [Device, Device];
+      expect(teams(ann)).toBe('ABAB');
+      say(bo, { type: 'setTeam', playerId: bo.id, team: 'A' });
+      expect(teams(ann)).toBe('AAAB');
+      expect(teams(back(ann))).toBe('AAAB');
+      expectRefused('notAllowed', () => say(bo, { type: 'setTeam', playerId: ann.id, team: 'B' }));
+      say(ann, { type: 'setTeam', playerId: bo.id, team: 'B' });
+      expect(teams(bo)).toBe('ABAB');
+      expectRefused('notAllowed', () => say(ann, { type: 'setTeam', playerId: 'x', team: 'B' }));
+    });
+
+    it('shuffles into equal teams, for the host only', () => {
+      const [ann, bo] = four() as [Device, Device];
+      enter('Eve');
+      const seen = new Set<string>();
+      for (let i = 0; i < 40; i += 1) {
+        say(ann, { type: 'shuffleTeams' });
+        seen.add(teams(ann));
+        expect([...teams(ann)].filter((team) => team === 'A')).toHaveLength(3);
+      }
+      expect(seen.size).toBeGreaterThan(1);
+      expectRefused('notAllowed', () => say(bo, { type: 'shuffleTeams' }));
+    });
+
+    it('needs somebody in both teams, but only when teams play', () => {
+      const [ann, bo, , dee] = four() as [Device, Device, Device, Device];
+      for (const { id } of [bo, dee]) say(ann, { type: 'setTeam', playerId: id, team: 'A' });
+      say(ann, settings({ mode: 'teamTimeline' }));
+      expect(ann.room.startBlockedBy).toBe('needBothTeams');
+      say(ann, settings({ mode: 'timeline' }));
+      expect(ann.room.startBlockedBy).toBeNull();
+    });
+
+    it('gives everybody in the winning team a win', () => {
+      const [ann, bo, cas, dee] = four() as [Device, Device, Device, Device];
+      say(ann, settings({ mode: 'teamTimeline' }));
+      say(ann, { type: 'start' });
+      expectRefused('notAllowed', () => say(ann, { type: 'shuffleTeams' }));
+      expectRefused('notAllowed', () => say(cas, { type: 'setTeam', playerId: cas.id, team: 'B' }));
+
+      const devices = new Map([ann, bo, cas, dee].map((device) => [device.id, device]));
+      const view = () => ann.room.session!;
+      while (view().endReason === null) {
+        const { round, teams: sides, activePlayerId } = view();
+        const captain = sides.find(({ id }) => id === activePlayerId)!.captainId;
+        say(devices.get(captain)!, { type: 'action', round, action: { type: 'place', slot: 0 } });
+        say(ann, { type: 'action', round, action: { type: 'reveal' } });
+        if (view().endReason === null)
+          say(ann, { type: 'action', round, action: { type: 'next' } });
+      }
+      const { winnerIds } = view();
+      for (const { team, wins } of ann.room.players) {
+        expect(wins).toBe(winnerIds.includes(team) ? 1 : 0);
+      }
+    });
   });
 });

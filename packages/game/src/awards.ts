@@ -34,12 +34,15 @@ interface Rule {
   readonly measure: (history: readonly RevealedSong[], playerId: string) => number;
 }
 
+const TIMELINE: readonly Rule[] = [
+  { id: 'pickpocket', min: 1, measure: steals },
+  { id: 'onARoll', min: 3, measure: longestStreak },
+  { id: 'highRoller', min: 2, measure: lostBets },
+];
+
 const RULES: Record<Mode, readonly Rule[]> = {
-  timeline: [
-    { id: 'pickpocket', min: 1, measure: steals },
-    { id: 'onARoll', min: 3, measure: longestStreak },
-    { id: 'highRoller', min: 2, measure: lostBets },
-  ],
+  timeline: TIMELINE,
+  teamTimeline: TIMELINE,
   year: [
     { id: 'bullseye', min: 2, measure: exactYears },
     { id: 'timeTraveller', min: 15, measure: biggestMiss },

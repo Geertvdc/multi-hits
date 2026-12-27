@@ -1,10 +1,10 @@
-import { LIMITS } from '@multi-hits/game';
+import { isTeamMode, LIMITS } from '@multi-hits/game';
 import type { RoomPlayer, RoomView } from '@multi-hits/protocol';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { FavouritesPicker } from '../favourites';
-import { SettingsEditor } from '../game';
+import { SettingsEditor, TeamPicker } from '../game';
 import { useAppSettings } from '../settings';
 import { colours, radii, space } from '../theme';
 import { AppText, Button, haptics, Icon, PlayerBadge, Screen, Sheet, useToast } from '../ui';
@@ -28,7 +28,7 @@ type Props = {
   onLeave: () => void;
 };
 
-const MODES = ['timeline', 'year', 'whose'] as const;
+const MODES = ['timeline', 'year', 'whose', 'teamTimeline'] as const;
 
 /** Where everybody gathers before a game. */
 export function LobbyScreen({
@@ -115,6 +115,24 @@ export function LobbyScreen({
             onChoose={isHost && online ? setChosen : undefined}
           />
         </View>
+
+        {isTeamMode(settings.mode) && (
+          <View style={styles.section}>
+            <View>
+              <AppText variant="title">The teams</AppText>
+              <AppText tone="muted">
+                Tap {isHost ? 'a name' : 'your name'} to switch sides. The teams don’t have to be
+                equal.
+              </AppText>
+            </View>
+            <TeamPicker
+              players={players.map((player) => ({ ...player, offline: !player.online }))}
+              canMove={(id) => online && (isHost || id === room.you)}
+              onMove={(id, team) => client.setTeam(id, team)}
+              onShuffle={isHost && online ? () => client.shuffleTeams() : undefined}
+            />
+          </View>
+        )}
 
         {wantsFavourites && (
           <Button

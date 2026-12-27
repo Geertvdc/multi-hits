@@ -1,3 +1,4 @@
+import { isTimelineMode } from '@multi-hits/game';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { BackHandler, Platform, StyleSheet, View } from 'react-native';
@@ -260,7 +261,9 @@ function Room({ client, playback, party }: RoomProps) {
       >
         <AppText>
           {session && !over && session.you !== null
-            ? `You lose your ${session.settings.mode === 'timeline' ? 'records' : 'points'}. `
+            ? session.teams.length > 0
+              ? 'Your team plays on without you. '
+              : `You lose your ${isTimelineMode(session.settings.mode) ? 'records' : 'points'}. `
             : ''}
           With code {room.code} you can always come back
           {session && !over ? ' and play from the next game' : ''}.

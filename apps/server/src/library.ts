@@ -18,6 +18,7 @@ import {
   suggestedLength,
   tick,
   viewFor,
+  winningPeople,
   type Session,
 } from '@multi-hits/game';
 
@@ -71,16 +72,17 @@ function toGame(initial: Session): Game {
       session = startTimer(session, now);
     },
     progress() {
-      const { round, phase, endReason, winnerIds } = viewFor(session, null, {
+      const view = viewFor(session, null, {
         now: 0,
         isHost: false,
         sharedDevice: false,
       });
+      const { round, phase, endReason } = view;
       return {
         round,
         isOver: endReason !== null,
         isRevealed: phase === 'revealed',
-        winnerIds: endReason === 'tooFewPlayers' ? [] : winnerIds,
+        winnerIds: endReason === 'tooFewPlayers' ? [] : winningPeople(view),
       };
     },
     view: (viewerId, context) => viewFor(session, viewerId, { ...context, sharedDevice: false }),

@@ -1,3 +1,4 @@
+import { isTimelineMode } from '@multi-hits/game';
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -49,15 +50,21 @@ export function Frame({ game, footer, children, behind }: Props) {
 }
 
 function Header({ game }: { game: Game }) {
-  const { view, active, you, isYou, identity, suspense } = game;
+  const { view, active, you, isYou, nameOf, deciderOf, identity, suspense } = game;
   const small = useWindowDimensions().width < 360;
-  const isTimeline = view.settings.mode === 'timeline';
+  const isTimeline = isTimelineMode(view.settings.mode);
   const person = isTimeline ? active : you;
   const seconds = view.settings.answerSeconds ?? 0;
   // The new score would give the answer away.
   const result = view.results.find(({ playerId }) => playerId === person?.id);
   const hidden = hasReached(suspense.step, 'score') ? 0 : (result?.points ?? 0);
   const score = (person?.score ?? 0) - hidden;
+  const turnLabel = (id: string, name: string) => {
+    if (view.teams.length === 0) return isYou(id) ? 'Your turn' : name;
+    if (view.phase !== 'answering') return isYou(id) ? 'Your team' : name;
+    const decider = deciderOf(id);
+    return isYou(decider) ? 'Your turn' : `${nameOf(decider)} decides`;
+  };
 
   return (
     <View style={styles.header}>
@@ -65,7 +72,7 @@ function Header({ game }: { game: Game }) {
       <View style={styles.name}>
         {person && (
           <AppText variant="strong" numberOfLines={1}>
-            {isYou(person.id) && isTimeline ? 'Your turn' : person.name}
+            {isTimeline ? turnLabel(person.id, person.name) : person.name}
           </AppText>
         )}
         <AppText

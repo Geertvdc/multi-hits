@@ -5,11 +5,12 @@ Hear a hit. Guess the year. Win the record.
 A music party game without cards or QR codes: a phone plays a song through Spotify, and everyone
 guesses where it belongs in time. A private prototype; see [the plan](docs/PLAN.md) for its limits.
 
-| Game         | Players                 | What you do                                                           |
-| ------------ | ----------------------- | --------------------------------------------------------------------- |
-| Timeline     | 2 to 6                  | Place each song among your records. Others can bet that you're wrong. |
-| Closest year | 2 to 12                 | Everyone guesses the year. The closer, the more points.               |
-| Whose song?  | 3 to 12, own phone each | Everyone picks favourites in secret. Guess whose song is playing.     |
+| Game          | Players                 | What you do                                                                      |
+| ------------- | ----------------------- | -------------------------------------------------------------------------------- |
+| Timeline      | 2 to 6                  | Place each song among your records. Others can bet that you're wrong.            |
+| Closest year  | 2 to 12                 | Everyone guesses the year. The closer, the more points.                          |
+| Whose song?   | 3 to 12, own phone each | Everyone picks favourites in secret. Guess whose song is playing.                |
+| Team Timeline | 3 to 12, in two teams   | Fill one timeline together. Take turns to decide, and steal from the other team. |
 
 Play on **one phone** that you pass around, or as a **party** where friends scan a code and join from
 the browser on their own phone.

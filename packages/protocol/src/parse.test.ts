@@ -42,6 +42,8 @@ describe('parseClientMessage', () => {
       { type: 'setFavourites', songIds: ['a', 'b'] },
       { type: 'setJukebox', playerId: null },
       { type: 'kick', playerId: 'p' },
+      { type: 'setTeam', playerId: 'p', team: 'B' },
+      { type: 'shuffleTeams' },
       { type: 'start' },
       ...[
         { type: 'place', slot: 0 },
@@ -49,6 +51,8 @@ describe('parseClientMessage', () => {
         { type: 'pass' },
         { type: 'guessYear', year: 1984 },
         { type: 'guessOwner', playerId: 'p' },
+        { type: 'suggest', answer: 1 },
+        { type: 'suggest', answer: null },
         { type: 'reveal' },
         { type: 'awardBonus' },
         { type: 'next' },

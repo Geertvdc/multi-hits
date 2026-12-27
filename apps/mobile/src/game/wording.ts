@@ -1,4 +1,10 @@
-import type { RoundResult, SessionView } from '@multi-hits/game';
+import {
+  isTimelineMode,
+  peopleIn,
+  type RoundResult,
+  type SessionView,
+  winningPeople,
+} from '@multi-hits/game';
 
 import { gapLabel } from '../ui';
 import { type Game, listNames, lowerFirst, upperFirst } from './game';
@@ -15,12 +21,12 @@ export interface Verdict {
 
 /** Extra rounds so far, while the lead is shared. Zero in the normal rounds and in Timeline. */
 export const encoreNumber = ({ settings, turn }: SessionView): number =>
-  settings.mode === 'timeline' ? 0 : Math.max(0, turn - settings.rounds);
+  isTimelineMode(settings.mode) ? 0 : Math.max(0, turn - settings.rounds);
 
 /** "Round 3 of 10" or "Encore 1". Timeline has no fixed number of rounds. */
 export function roundLabel(view: SessionView): string {
   const { settings, turn } = view;
-  if (settings.mode === 'timeline') return `Song ${turn}`;
+  if (isTimelineMode(settings.mode)) return `Song ${turn}`;
   const encore = encoreNumber(view);
   return encore > 0 ? `Encore ${encore}` : `Round ${turn} of ${settings.rounds}`;
 }
@@ -28,7 +34,7 @@ export function roundLabel(view: SessionView): string {
 /** Why another song follows after the last round, or null when it does not. */
 export function encoreNote({ view, isYou }: Game): string | null {
   const { settings, turn, phase, endReason, players } = view;
-  if (settings.mode === 'timeline' || phase !== 'revealed' || endReason !== null) return null;
+  if (isTimelineMode(settings.mode) || phase !== 'revealed' || endReason !== null) return null;
   if (turn < settings.rounds) return null;
   const best = Math.max(...players.map(({ score }) => score));
   const leaders = players
@@ -171,7 +177,7 @@ export function whoseVerdict({ view, isYou, nameOf }: Game): Verdict {
 }
 
 export const verdictOf = (game: Game): Verdict =>
-  game.view.settings.mode === 'timeline'
+  isTimelineMode(game.view.settings.mode)
     ? timelineVerdict(game)
     : game.view.settings.mode === 'year'
       ? yearVerdict(game)
@@ -197,6 +203,7 @@ export function endLabel({ view }: Game): string {
     case 'songsOut':
       return `The songs ran out, so ${isDraw ? 'the leaders share the win' : 'the leader wins'}.`;
     case 'tooFewPlayers':
+      if (view.teams.length > 0) return 'Nobody is left in the other team.';
       return `Too few players are left, so ${isDraw ? 'it ends level' : 'the leader wins'}.`;
     case null:
       return '';
@@ -211,7 +218,7 @@ export function winnerTitle({ view, isYou, nameOf }: Game): string {
 
 /** What a screen reader hears when the game moves on. Never says anything about a hidden song. */
 export function announcement(game: Game, showsResults: boolean): string {
-  const { view, isYou, nameOf, active, whose } = game;
+  const { view, isYou, nameOf, active, whose, deciderOf } = game;
   if (showsResults) return `${winnerTitle(game)} ${endLabel(game)}`;
   if (view.phase === 'revealed' && view.song) {
     const { headline, detail } = verdictOf(game);
@@ -223,7 +230,8 @@ export function announcement(game: Game, showsResults: boolean): string {
   if (view.settings.mode === 'whose') return `${round}. Whose song is this?`;
   if (!active) return round;
   if (view.phase === 'answering') {
-    return `${round}. ${whose(active.id)} turn to place the record.`;
+    const decider = deciderOf(active.id);
+    return `${round}. ${whose(decider)} turn to place the record.`;
   }
   const years = active.timeline.map(({ year }) => year);
   const place = view.placement === null ? '' : lowerFirst(gapLabel(years, view.placement));
@@ -234,10 +242,11 @@ export function announcement(game: Game, showsResults: boolean): string {
 export function tonightLabel({ view, wins }: Game): string | null {
   if (!wins) return null;
   const isWinner = (id: string) =>
-    view.endReason !== 'tooFewPlayers' && view.winnerIds.includes(id);
-  const before = view.players.some(({ id }) => (wins[id] ?? 0) > (isWinner(id) ? 1 : 0));
+    view.endReason !== 'tooFewPlayers' && winningPeople(view).includes(id);
+  const people = peopleIn(view);
+  const before = people.some(({ id }) => (wins[id] ?? 0) > (isWinner(id) ? 1 : 0));
   if (!before) return null;
-  const list = view.players
+  const list = people
     .map(({ id, name }) => ({ name, count: wins[id] ?? 0 }))
     .filter(({ count }) => count > 0)
     .sort((a, b) => b.count - a.count)

@@ -1,4 +1,4 @@
-import type { SessionView } from '@multi-hits/game';
+import { isTimelineMode, type SessionView } from '@multi-hits/game';
 import type { PlayerColour } from '@multi-hits/protocol';
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -7,14 +7,14 @@ import { Announcement } from '../game/Announcement';
 import { LeaveSheet } from '../game/GameMenu';
 import { Nameplate } from '../game/Nameplate';
 import { roundLabel } from '../game/wording';
-import { CONTENT_WIDTH, space } from '../theme';
+import { colourOf, CONTENT_WIDTH, space } from '../theme';
 import { AppText, Button, IconButton, Screen } from '../ui';
 import { EVERYONE } from './useLocalSession';
 
 type Props = {
   view: SessionView;
   colours: Readonly<Record<string, PlayerColour>>;
-  /** A player's ID, or `EVERYONE`. */
+  /** The ID of a player or a team, or `EVERYONE`. */
   handTo: string;
   onTake: () => void;
   onLeave: () => void;
@@ -32,13 +32,17 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
   /** `the phone` is a little over five times as wide as it is high. */
   const poster = Math.min(68, width / 5.2);
   const done = view.players.filter(({ answered }) => answered).length;
-  const guessing = view.settings.mode === 'year';
+  const guessing = !isTimelineMode(view.settings.mode);
+  const team = view.teams.find(({ id }) => id === handTo);
+  const captain = team?.members.find(({ id }) => id === team.captainId)?.name;
 
   const line = forAll
     ? 'Put the phone where everyone can see it.'
     : !guessing
       ? view.phase === 'answering'
-        ? 'A new song is waiting for a place among your records.'
+        ? captain !== undefined
+          ? `Talk it over together. ${captain} decides this time.`
+          : 'A new song is waiting for a place among your records.'
         : 'You are in the middle of a song.'
       : done === 0
         ? 'You guess first. Keep the year to yourself!'
@@ -63,7 +67,7 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
         footer={
           <Button
             size="large"
-            label={forAll ? 'Show the answer' : `I’m ${player.name}`}
+            label={forAll ? 'Show the answer' : team ? 'We’re ready' : `I’m ${player.name}`}
             onPress={onTake}
           />
         }
@@ -80,7 +84,7 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
         {!forAll && (
           <Nameplate
             lines={[player.name]}
-            colour={colours[player.id] ?? 'sand'}
+            colour={colourOf(colours, player.id)}
             fontSize={nameSize}
           />
         )}

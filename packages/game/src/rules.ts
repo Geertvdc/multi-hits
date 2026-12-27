@@ -1,17 +1,20 @@
 /** Rules that need no session: where songs belong and what answers are worth. */
+import { isTeamMode } from './teams';
 import { LIMITS, type Mode, type Settings } from './types';
 
 export const STARTING_TOKENS = 2;
 export const MAX_TOKENS = 5;
 
 /**
- * A length that takes about half an hour. `songsToWin` counts in Timeline, `rounds` in the others.
+ * A length that takes about half an hour. `songsToWin` counts on a timeline, `rounds` in the others.
  * Player counts outside the limits of the mode count as the nearest one that fits.
  */
 export function suggestedLength(
   mode: Mode,
   players: number,
 ): Pick<Settings, 'songsToWin' | 'rounds'> {
+  // Two teams talk about every song, which takes longer than two players.
+  if (isTeamMode(mode)) return { songsToWin: 7, rounds: 10 };
   const { min, max } = LIMITS.players[mode];
   const count = Math.min(max, Math.max(min, players));
   return {

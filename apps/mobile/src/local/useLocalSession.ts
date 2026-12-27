@@ -5,12 +5,15 @@ import {
   createSession,
   currentSong,
   GameError,
+  isTimelineMode,
+  peopleIn,
   type Session,
   type SessionView,
   type Settings,
   startTimer,
   tick,
   viewFor,
+  winningPeople,
 } from '@multi-hits/game';
 import type { PlayerColour } from '@multi-hits/protocol';
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
@@ -34,7 +37,7 @@ export interface LocalSession {
     readonly wins: Readonly<Record<string, number>>;
     /** False for an answer that was already seen before the app was closed. */
     readonly isFresh: boolean;
-    /** Who must get the phone now: a player, `EVERYONE`, or null when it is in the right hands. */
+    /** Who must get the phone now: a player, a team, `EVERYONE`, or null when it is in the right hands. */
     readonly handTo: string | null;
     readonly playing: boolean;
   } | null;
@@ -69,8 +72,9 @@ function closeRound(game: LocalGame, now: number): LocalGame {
 /** By name, with the winners of this game once it is over. */
 function winsAfter({ wins }: LocalGame, view: SessionView): Record<string, number> {
   const all = { ...wins };
-  for (const { id, name } of view.players) {
-    if (view.winnerIds.includes(id)) all[name] = (all[name] ?? 0) + 1;
+  const winners = winningPeople(view);
+  for (const { id, name } of peopleIn(view)) {
+    if (winners.includes(id)) all[name] = (all[name] ?? 0) + 1;
   }
   return all;
 }
@@ -81,7 +85,7 @@ export function phoneBelongsTo(
   view: SessionView,
   missed: readonly string[] = [],
 ): string {
-  if (view.settings.mode === 'timeline') return session.activePlayerId ?? EVERYONE;
+  if (isTimelineMode(view.settings.mode)) return session.activePlayerId ?? EVERYONE;
   if (view.phase === 'revealed') return EVERYONE;
   // Someone else starts each round, so nobody always has the longest time to think.
   const { players, turn } = view;
@@ -151,7 +155,7 @@ export function useLocalSession(playback: Playback): LocalSession {
   const beginTimer = useEffectEvent(() => {
     const seconds = session?.settings.answerSeconds;
     if (!seconds || publicView?.phase !== 'answering') return;
-    if (mode === 'timeline') change(startTimer);
+    if (mode && isTimelineMode(mode)) change(startTimer);
     else if (turnTimer?.turn !== turn) {
       setNow(Date.now());
       setTurnTimer({ turn, endsAt: Date.now() + seconds * 1000 });
@@ -193,7 +197,7 @@ export function useLocalSession(playback: Playback): LocalSession {
   const view = useMemo(() => {
     if (!session) return null;
     const own = viewFor(session, viewerId, { now, isHost: true, sharedDevice: true });
-    if (own.settings.mode === 'timeline') return own;
+    if (isTimelineMode(own.settings.mode)) return own;
     const players = own.players.map((player) =>
       missed.includes(player.id) ? { ...player, answered: true } : player,
     );
@@ -212,7 +216,7 @@ export function useLocalSession(playback: Playback): LocalSession {
     settings: Settings,
     wins: LocalGame['wins'] = {},
   ) => {
-    const seats = players.map(({ name }, index) => ({ id: `p${index + 1}`, name }));
+    const seats = players.map(({ name, team }, index) => ({ id: `p${index + 1}`, name, team }));
     const deck = buildDeck({ settings, seats, random: Math.random });
     const songs = deck.slice(0, neededSongs(settings, seats.length) + RESERVE);
     const at = Date.now();
@@ -232,7 +236,7 @@ export function useLocalSession(playback: Playback): LocalSession {
             view,
             colours: game.colours,
             wins: Object.fromEntries(
-              view.players.map(({ id, name }) => [id, winsAfter(game, view)[name] ?? 0]),
+              peopleIn(view).map(({ id, name }) => [id, winsAfter(game, view)[name] ?? 0]),
             ),
             isFresh: view.round !== restoredRound,
             handTo,
@@ -258,13 +262,27 @@ export function useLocalSession(playback: Playback): LocalSession {
       change((current, at) => applyAction(current, playerId, action, context(at))),
     playAgain: () => {
       if (!game || !view) return;
-      const { players, settings } = game.session;
-      const seats = players.map(({ id, name }) => ({ name, colour: game.colours[id]! }));
-      // Someone else goes first this time.
-      start([...seats.slice(1), seats[0]!], settings, winsAfter(game, view));
+      const { players, teams, settings } = game.session;
+      // Someone else goes first this time, and with teams the other team does.
+      const inTeams = [...teams]
+        .reverse()
+        .flatMap(({ id: team, members }) =>
+          goRound(members).map((member) => ({ ...member, team })),
+        );
+      const people =
+        teams.length > 0
+          ? inTeams
+          : goRound(players).map((player) => ({ ...player, team: 'A' as const }));
+      start(
+        people.map(({ id, name, team }) => ({ name, team, colour: game.colours[id]! })),
+        settings,
+        winsAfter(game, view),
+      );
     },
     leave: () => setGame(null),
   };
 }
+
+const goRound = <T>(list: readonly T[]): readonly T[] => [...list.slice(1), ...list.slice(0, 1)];
 
 const context = (now: number) => ({ now, isHost: true, sharedDevice: true });

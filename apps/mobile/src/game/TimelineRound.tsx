@@ -25,8 +25,9 @@ import {
   useStageSize,
   waitingLabel,
 } from './Frame';
-import { type Game, lowerFirst, useLastMoment, useStatePer } from './game';
+import { type Game, listNames, lowerFirst, useLastMoment, useStatePer } from './game';
 import { Nameplate } from './Nameplate';
+import { NoBetAdvice } from './TeamAdvice';
 import { Reveal } from './Reveal';
 import { timelineVerdict, yearsBeforeReveal } from './wording';
 
@@ -44,7 +45,9 @@ const costOf = (tokens: number) =>
   tokens === 1 ? 'your last token' : `1 of your ${tokens} tokens`;
 
 function Question({ game }: { game: Game }) {
-  const { view, can, isYou, whose, identity, paused, send, sendAs, sharedDevice, playing } = game;
+  const { view, can, isYou, nameOf, whose, identity, paused, send, sendAs, sharedDevice, playing } =
+    game;
+  const { team, advice, deciderOf } = game;
   const active = game.active!;
   const isBetting = view.phase === 'challenging';
   const moment = `${view.round}-${view.phase}`;
@@ -58,6 +61,9 @@ function Question({ game }: { game: Game }) {
   const years = active.timeline.map(({ year }) => year);
   const placing = can('place');
   const betting = can('challenge');
+  /** A teammate decides; from here you only show what you would do. */
+  const suggesting = can('suggest');
+  const ownAdvice = suggesting ? advice.find(({ playerId }) => isYou(playerId)) : undefined;
   /** On a shared phone the others call out, and whoever holds the phone taps for them. */
   const callingOut = isBetting && sharedDevice && sendAs !== undefined;
   const bettors = callingOut ? view.players.filter(({ answered }) => !answered) : [];
@@ -73,11 +79,17 @@ function Question({ game }: { game: Game }) {
           (index) => !taken.includes(index),
         )
       : view.openSlots;
-  const chosen = slot !== null && openSlots.includes(slot) ? slot : null;
+  const wanted = slot ?? ownAdvice?.answer ?? null;
+  const chosen = wanted !== null && openSlots.includes(wanted) ? wanted : null;
   const claim = chosen === null ? null : gapLabel(years, chosen);
   const placed = view.placement === null ? null : gapLabel(years, view.placement);
 
-  const markers: TimelineMarker[] = isBetting
+  const suggestions: TimelineMarker[] = advice.flatMap(({ playerId, answer }) =>
+    answer === null || playerId === ownAdvice?.playerId
+      ? []
+      : [{ ...identity(playerId), slot: answer, kind: 'suggestion' as const }],
+  );
+  const bets: TimelineMarker[] = isBetting
     ? [
         ...(view.placement === null
           ? []
@@ -89,6 +101,8 @@ function Question({ game }: { game: Game }) {
         })),
       ]
     : [];
+
+  const markers = [...bets, ...suggestions];
 
   /** Whoever is betting on this screen. */
   const better = betting ? game.you : bettor;
@@ -109,9 +123,22 @@ function Question({ game }: { game: Game }) {
   });
 
   const canLookAtOwn =
-    !sharedDevice && !placing && !betting && game.you !== undefined && !isYou(active.id);
+    !sharedDevice &&
+    !placing &&
+    !betting &&
+    !suggesting &&
+    game.you !== undefined &&
+    !isYou(active.id);
   const showsOwn = canLookAtOwn && shelf === 'mine';
-  const pick = placing || betting || bettor !== undefined ? setSlot : undefined;
+  const suggest = (answer: number | null) => {
+    setSlot(answer);
+    send({ type: 'suggest', answer });
+  };
+  const pick = suggesting
+    ? suggest
+    : placing || betting || bettor !== undefined
+      ? setSlot
+      : undefined;
 
   const question = placing
     ? 'Where\ndoes\nit go?'
@@ -169,6 +196,27 @@ function Question({ game }: { game: Game }) {
         </View>
       </>
     );
+  } else if (suggesting) {
+    const decider = nameOf(team!.captainId);
+    footer = (
+      <>
+        <Note>
+          {isBetting
+            ? `${decider} decides if your team bets 1 token. Tap another gap to help.`
+            : `${decider} decides. Tap the gap you would choose. Only your team sees it.`}
+        </Note>
+        {isBetting && (
+          <Button
+            variant="secondary"
+            label="I wouldn’t bet"
+            accessibilityHint={`Tells ${decider}`}
+            disabled={paused || (slot === null && ownAdvice?.answer === null)}
+            onPress={() => suggest(null)}
+          />
+        )}
+        {revealNow}
+      </>
+    );
   } else if (bettor) {
     footer = (
       <View style={styles.buttons}>
@@ -200,7 +248,9 @@ function Question({ game }: { game: Game }) {
     footer = (
       <>
         <Note>
-          {isBetting ? waitingLabel(game) : `${active.name} is looking for the right gap`}
+          {isBetting
+            ? waitingLabel(game)
+            : `${nameOf(deciderOf(active.id))} is looking for the right gap`}
         </Note>
         {revealNow}
       </>
@@ -233,7 +283,9 @@ function Question({ game }: { game: Game }) {
               <AppText variant="small" tone="muted">
                 {bettor
                   ? `${bettor.name}, tap another gap. The bet costs ${costOf(bettor.tokens)}. If you are right, you win the record.`
-                  : 'Does anyone disagree? Tap your name to bet 1 token.'}
+                  : team
+                    ? `Does ${listNames(bettors.map(({ name }) => name))} disagree? Tap it to bet 1 token.`
+                    : 'Does anyone disagree? Tap your name to bet 1 token.'}
               </AppText>
               <View
                 accessibilityRole="radiogroup"
@@ -262,6 +314,7 @@ function Question({ game }: { game: Game }) {
       )}
 
       <View style={styles.group}>
+        {isBetting && <NoBetAdvice game={game} />}
         {canLookAtOwn && (
           <Segmented
             label="Whose records to show"
@@ -282,7 +335,9 @@ function Question({ game }: { game: Game }) {
             songs={active.timeline}
             openSlots={openSlots}
             selectedSlot={chosen}
-            selectedBy={better && identity(better.id)}
+            selectedBy={
+              suggesting && view.me !== null ? identity(view.me) : better && identity(better.id)
+            }
             onSelectSlot={pick}
             markers={markers}
           />

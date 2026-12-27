@@ -5,7 +5,7 @@ import { favouritesOrder } from './whose';
 
 /** The part of the game settings that decides which songs are played. */
 export interface DeckSettings {
-  readonly mode: 'timeline' | 'year' | 'whose';
+  readonly mode: 'timeline' | 'year' | 'whose' | 'teamTimeline';
   readonly decades: readonly number[];
   readonly genres: readonly Genre[];
   readonly mix: 'catalogue' | 'taste';
@@ -36,7 +36,11 @@ const SONGS_PER_WIN = 1.5;
 export const neededSongs = (
   { mode, songsToWin, rounds }: Pick<DeckSettings, 'mode' | 'songsToWin' | 'rounds'>,
   playerCount: number,
-): number => (mode === 'timeline' ? Math.ceil(playerCount * songsToWin * SONGS_PER_WIN) : rounds);
+): number => {
+  // Teams share a timeline, so there are always two.
+  const timelines = mode === 'timeline' ? playerCount : mode === 'teamTimeline' ? 2 : 0;
+  return timelines > 0 ? Math.ceil(timelines * songsToWin * SONGS_PER_WIN) : rounds;
+};
 
 /** The songs for one game, in the order they are played. */
 export function buildDeck({ settings, seats, random, songs = allSongs }: DeckOptions): Song[] {

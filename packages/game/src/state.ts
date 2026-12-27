@@ -1,11 +1,28 @@
 import type { Song } from '@multi-hits/catalog';
 
 import type { RevealedSong } from './awards';
-import type { EndReason, RoundResult, SessionView, Settings } from './types';
+import { isTimelineMode } from './teams';
+import type { EndReason, RoundResult, SessionView, Settings, TeamId } from './types';
 
 /** After this long, an offline player counts as having passed. */
 export const OFFLINE_GRACE_MS = 30_000;
 
+/** Someone in a team. */
+export interface SessionMember {
+  readonly id: string;
+  readonly name: string;
+  /** Null while online. */
+  readonly offlineSince: number | null;
+}
+
+export interface SessionTeam {
+  /** Also the ID of the player that stands for this team. */
+  readonly id: TeamId;
+  /** In the order in which they decide. */
+  readonly members: readonly SessionMember[];
+}
+
+/** Someone who plays for themselves, or a whole team. */
 export interface SessionPlayer {
   readonly id: string;
   readonly name: string;
@@ -26,6 +43,8 @@ export interface SessionPlayer {
 export interface Session {
   readonly settings: Settings;
   readonly players: readonly SessionPlayer[];
+  /** Empty when everyone plays for themselves. */
+  readonly teams: readonly SessionTeam[];
   readonly round: number;
   readonly turn: number;
   readonly phase: SessionView['phase'];
@@ -43,6 +62,8 @@ export interface Session {
   readonly passed: readonly string[];
   /** Closest year and Whose song only. */
   readonly answers: readonly { readonly playerId: string; readonly answer: number | string }[];
+  /** Teams only: what members would answer, for their own team. */
+  readonly suggestions: readonly { readonly playerId: string; readonly answer: number | null }[];
   readonly results: readonly RoundResult[];
   readonly songWinnerId: string | null;
   readonly ownerIds: readonly string[];
@@ -62,6 +83,7 @@ export const EMPTY_ROUND = {
   challenges: [],
   passed: [],
   answers: [],
+  suggestions: [],
   results: [],
   songWinnerId: null,
   ownerIds: [],
@@ -88,7 +110,7 @@ export const isAbsent = ({ offlineSince }: SessionPlayer, now: number): boolean 
   offlineSince !== null && now - offlineSince >= OFFLINE_GRACE_MS;
 
 export const scoreOf = (session: Session, player: SessionPlayer): number =>
-  session.settings.mode === 'timeline' ? player.timeline.length : player.points;
+  isTimelineMode(session.settings.mode) ? player.timeline.length : player.points;
 
 export const ownersOf = (players: readonly SessionPlayer[], song: Song): string[] =>
   players.filter(({ favourites }) => favourites.includes(song.id)).map(({ id }) => id);
@@ -116,7 +138,7 @@ export function canAnswer(session: Session, player: SessionPlayer): boolean {
   if (isOver(session)) return false;
   if (session.phase === 'challenging') return canChallenge(session, player);
   if (session.phase === 'revealed') return false;
-  return session.settings.mode === 'timeline'
+  return isTimelineMode(session.settings.mode)
     ? player.id === session.activePlayerId
     : !session.answers.some(({ playerId }) => playerId === player.id);
 }

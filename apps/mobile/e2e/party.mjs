@@ -127,9 +127,34 @@ async function play(pages, beforeEach = async () => {}) {
   }
 }
 
-async function chooseGame(host, mode) {
+async function chooseGame(host, mode, group = 'On your own') {
   await host.click('button', 'Change the game');
+  await host.click('radio', group);
   await host.click('radio', mode);
+}
+
+/** With one team game there is nothing left to choose after the group. */
+async function chooseTeamGame(host, mode) {
+  await host.click('button', 'Change the game');
+  await host.click('radio', 'Two teams');
+  if (await host.has('radio', mode)) await host.click('radio', mode);
+}
+
+/** The player who may place the first song, and a teammate. */
+async function whoDecides(pages) {
+  let captain;
+  await pages[0].until('who decides', async () => {
+    for (const page of pages) if (/Your turn/.test(await page.text())) captain = page;
+    return captain;
+  });
+  let helper;
+  await captain.until('a teammate who can help', async () => {
+    for (const page of pages) {
+      if (page !== captain && (await page.has('radio', /^(Before|After)/))) helper = page;
+    }
+    return helper;
+  });
+  return { captain, helper };
 }
 
 let server;
@@ -142,6 +167,12 @@ const open = async (name, size = PHONE) => {
   pages.push(page);
   return page;
 };
+
+/** Read from what a screen reader hears. */
+const roomCode = (page) =>
+  page.evaluate(
+    `document.querySelector('[aria-label^="Room code"]').getAttribute('aria-label').replace(/^.*: |, /g, '')`,
+  );
 
 async function joinRoom(page, code, name) {
   await page.open(`${guestOrigin}/join/${code}`);
@@ -191,12 +222,8 @@ async function party() {
   await host.click('button', 'Open the room');
   await host.see('Just you so far');
   assert.equal(await host.path(), '/party');
-  const code = await host.evaluate(
-    `document.querySelector('[aria-label^="Room code"]').getAttribute('aria-label').replace(/^.*: |, /g, '')`,
-  );
+  const code = await roomCode(host);
   assert.match(code, /^[A-Z]{4}$/);
-  const addresses = await (await fetch(`${server.origin}/api/addresses`)).json();
-  guestOrigin = addresses.origins[0] ?? server.origin;
   await host.see(guestOrigin.replace('http://', ''));
   assert(!(await host.has('button', 'Start the game')), 'One player cannot start.');
   await shoot(host, 'lobby-alone');
@@ -407,6 +434,57 @@ async function party() {
   return { host, bram, zoe };
 }
 
+/** The games for teams, in a room of their own next to the other party. */
+async function teamParty() {
+  step('Ada opens a room for two teams of two');
+  const host = await open('Ada');
+  await host.open(`${server.origin}/host`);
+  await host.fill('Your name', 'Ada');
+  await host.click('button', 'Open the room');
+  await host.see('Just you so far');
+  const code = await roomCode(host);
+  const four = [host];
+  for (const name of ['Ben', 'Cleo', 'Dirk']) {
+    const page = await open(name);
+    await joinRoom(page, code, name);
+    four.push(page);
+  }
+  const ben = four[1];
+  await host.see('4 players in');
+
+  step('Team Timeline: Ben switches sides, a teammate advises, and they play to the end');
+  await chooseTeamGame(host, 'Team Timeline');
+  while (await host.has('button', 'Records to win: less')) {
+    await host.click('button', 'Records to win: less');
+  }
+  await host.click('button', 'Done');
+  await ben.see('The teams');
+  const [from, to] = (await ben.has('button', 'Move Ben to B-side')) ? 'AB' : 'BA';
+  await ben.click('button', `Move Ben to ${to}-side`);
+  await host.until('Ben on the other side', () => host.has('button', `Move Ben to ${from}-side`));
+  assert(!(await ben.has('button', /^Move Ada/)), 'Guests only move themselves.');
+  // Two against two again, so everybody has a teammate.
+  await host.click('button', 'Shuffle the teams');
+  await host.until('equal teams', async () => {
+    const moves = await host.controls();
+    return moves.filter(({ name }) => /^Move .* to B-side$/.test(name)).length === 2;
+  });
+  await shoot(host, 'lobby-teams');
+  await host.click('button', 'Start the game');
+  const { captain, helper } = await whoDecides(four);
+  await helper.click('radio', /^After/);
+  await captain.until('the advice', () =>
+    captain.has('radio', new RegExp(`${helper.name} would say this`)),
+  );
+  await shoot(helper, 'team-advice');
+  await shoot(captain, 'team-captain');
+  await play(four);
+  await host.see('First to 3 records.');
+  await shoot(host, 'results-teams');
+  await host.click('button', 'Play again');
+  await ben.see('4 players in');
+}
+
 async function outage({ host, bram, zoe }) {
   step('The server stops, and comes back without the room');
   const { port } = server;
@@ -442,7 +520,10 @@ if (SHOTS) await mkdir(SHOTS, { recursive: true });
 try {
   server = await startServer();
   browser = await startBrowser();
-  await outage(await party());
+  const addresses = await (await fetch(`${server.origin}/api/addresses`)).json();
+  guestOrigin = addresses.origins[0] ?? server.origin;
+  const [first] = await Promise.all([party(), teamParty()]);
+  await outage(first);
   const problems = pages.flatMap(({ name, problems: all }) =>
     all.map((text) => `${name}: ${text}`),
   );

@@ -1,14 +1,25 @@
-import type { Settings } from '@multi-hits/game';
+import { isTeamMode, type Settings } from '@multi-hits/game';
 import { useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, type TextInput, View } from 'react-native';
 
 import { playerProblem, songProblem } from '../game/mix';
 import { SettingsEditor } from '../game/SettingsEditor';
+import { TeamPicker } from '../game/TeamPicker';
 import { colours, radii, space } from '../theme';
 import { AppText, Button, Icon, IconButton, PlayerBadge, Screen, TextField } from '../ui';
 import { Tactile } from '../ui/Tactile';
 import type { SavedLocalGame } from './savedGame';
-import { addPlayer, type LocalSetup, MAX_PLAYERS, nameProblem, withPlayers } from './setup';
+import {
+  addPlayer,
+  LOCAL_MODES,
+  type LocalPlayer,
+  type LocalSetup,
+  MAX_PLAYERS,
+  nameProblem,
+  shuffleTeams,
+  teamProblem,
+  withPlayers,
+} from './setup';
 
 type Props = {
   setup: LocalSetup;
@@ -18,8 +29,6 @@ type Props = {
   onStart: (setup: LocalSetup) => void;
   onExit: () => void;
 };
-
-const MODES = ['timeline', 'year'] as const;
 
 /** Who plays, and with which songs. */
 export function SetupScreen({ setup, onChange, saved, onContinue, onStart, onExit }: Props) {
@@ -53,7 +62,14 @@ export function SetupScreen({ setup, onChange, saved, onContinue, onStart, onExi
   // A name that is still in the field counts, because Start adds it.
   const typed = draft.trim() !== '' && nameProblem(players, draft) === null ? 1 : 0;
   const count = players.length + typed;
-  const problem = playerProblem(settings.mode, count) ?? songProblem(settings, count);
+  const problem =
+    playerProblem(settings.mode, count) ??
+    teamProblem(settings.mode, typed ? addPlayer(players, draft) : players) ??
+    songProblem(settings, count);
+
+  const changePlayers = (next: readonly LocalPlayer[]) => onChange(withPlayers(setup, next));
+  const remove = (name: string) => changePlayers(players.filter((player) => player.name !== name));
+  const inTeams = isTeamMode(settings.mode);
 
   const start = () => {
     const next = commit();
@@ -108,7 +124,25 @@ export function SetupScreen({ setup, onChange, saved, onContinue, onStart, onExi
 
       <View style={styles.group}>
         <AppText variant="display">Who’s in?</AppText>
-        {players.length > 0 && (
+        {inTeams && players.length > 0 && (
+          <>
+            <AppText variant="small" tone="muted">
+              Tap a name to switch sides. The teams don’t have to be equal.
+            </AppText>
+            <TeamPicker
+              players={players.map((player) => ({ ...player, id: player.name }))}
+              canMove={() => true}
+              onMove={(name, team) =>
+                changePlayers(
+                  players.map((player) => (player.name === name ? { ...player, team } : player)),
+                )
+              }
+              onRemove={remove}
+              onShuffle={() => changePlayers(shuffleTeams(players))}
+            />
+          </>
+        )}
+        {!inTeams && players.length > 0 && (
           <View style={styles.players}>
             {players.map(({ name, colour }) => (
               <Tactile
@@ -117,14 +151,7 @@ export function SetupScreen({ setup, onChange, saved, onContinue, onStart, onExi
                 accessibilityLabel={`Remove ${name}`}
                 depth={3}
                 edge="#0A0807"
-                onPress={() =>
-                  onChange(
-                    withPlayers(
-                      setup,
-                      players.filter((player) => player.name !== name),
-                    ),
-                  )
-                }
+                onPress={() => remove(name)}
                 faceStyle={styles.player}
               >
                 <PlayerBadge name={name} colour={colour} size="s" />
@@ -174,7 +201,7 @@ export function SetupScreen({ setup, onChange, saved, onContinue, onStart, onExi
         settings={settings}
         onChange={changeSettings}
         playerCount={count}
-        modes={MODES}
+        modes={LOCAL_MODES}
         favouritesAvailable={false}
         compact
       />

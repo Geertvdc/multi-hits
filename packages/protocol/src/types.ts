@@ -1,5 +1,5 @@
 /** Messages between the app and the server. Change with care: both sides depend on it. */
-import type { Action, SessionView, Settings } from '@multi-hits/game';
+import type { Action, SessionView, Settings, TeamId } from '@multi-hits/game';
 
 export const PLAYER_COLOURS = [
   'coral',
@@ -43,6 +43,10 @@ export type ClientMessage =
   /** Host only. Null means playing without music from the app. */
   | { readonly type: 'setJukebox'; readonly playerId: string | null }
   | { readonly type: 'kick'; readonly playerId: string }
+  /** In the lobby. Everyone may move themselves, the host may move anybody. */
+  | { readonly type: 'setTeam'; readonly playerId: string; readonly team: TeamId }
+  /** Host only, in the lobby. */
+  | { readonly type: 'shuffleTeams' }
   | { readonly type: 'start' }
   /** Ignored when `round` is no longer the current round. */
   | { readonly type: 'action'; readonly round: number; readonly action: Action }
@@ -68,10 +72,17 @@ export interface RoomPlayer {
   readonly waiting: boolean;
   /** Games won in this room. In a draw every winner gets one. */
   readonly wins: number;
+  /** Always set, but only used in games for teams. */
+  readonly team: TeamId;
 }
 
 export type StartProblem =
-  'needMorePlayers' | 'tooManyPlayers' | 'notEnoughSongs' | 'needFavourites' | 'jukeboxOffline';
+  | 'needMorePlayers'
+  | 'tooManyPlayers'
+  | 'needBothTeams'
+  | 'notEnoughSongs'
+  | 'needFavourites'
+  | 'jukeboxOffline';
 
 export interface RoomView {
   readonly code: string;

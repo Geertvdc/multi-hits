@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { type Session, viewFor } from '@multi-hits/game';
+import { peopleIn, type Session, viewFor } from '@multi-hits/game';
 import type { PlayerColour } from '@multi-hits/protocol';
 import { useEffect, useState } from 'react';
 
@@ -20,8 +20,8 @@ export interface LocalGame {
 }
 
 /** Raise the number when the shape of a session changes: an old game is then forgotten. */
-export const GAME_KEY = 'multi-hits/local-game/v2';
-const OLD_KEYS = ['multi-hits/local-game/v1'];
+export const GAME_KEY = 'multi-hits/local-game/v3';
+const OLD_KEYS = ['multi-hits/local-game/v1', 'multi-hits/local-game/v2'];
 
 const listeners = new Set<() => void>();
 /** Writes follow each other, so an older game never overwrites a newer one. */
@@ -57,11 +57,12 @@ export async function loadGame(): Promise<LocalGame | null> {
 }
 
 function isUsable({ id, session, colours, wins, missed }: LocalGame): boolean {
-  const { settings, players, endReason, winnerIds } = viewFor(session, null, {
+  const view = viewFor(session, null, {
     now: 0,
     isHost: true,
     sharedDevice: true,
   });
+  const { settings, players, endReason, winnerIds } = view;
   return (
     typeof id === 'number' &&
     typeof wins === 'object' &&
@@ -71,7 +72,7 @@ function isUsable({ id, session, colours, wins, missed }: LocalGame): boolean {
     typeof session.song.uri === 'string' &&
     settings.mode in MODE_NAMES &&
     players.length > 0 &&
-    players.every((player) => player.id in colours) &&
+    peopleIn(view).every((person) => person.id in colours) &&
     endReason === null &&
     winnerIds.length === 0
   );
@@ -80,7 +81,7 @@ function isUsable({ id, session, colours, wins, missed }: LocalGame): boolean {
 /** "Timeline with Anna and Bram. Song 5". Safe to show: it says nothing about the song. */
 export function summaryOf({ session }: LocalGame): string {
   const view = viewFor(session, null, { now: 0, isHost: true, sharedDevice: true });
-  const names = listNames(view.players.map(({ name }) => name));
+  const names = listNames(peopleIn(view).map(({ name }) => name));
   return `${MODE_NAMES[view.settings.mode]} with ${names}. ${roundLabel(view)}.`;
 }
 

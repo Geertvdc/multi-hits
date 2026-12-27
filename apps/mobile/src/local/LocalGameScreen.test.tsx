@@ -232,10 +232,74 @@ test.each(['{"id":1}', 'nonsense', '{"id":1,"session":{"players":[]},"colours":{
   },
 );
 
+test('two teams pass the phone to each other, each time to another captain', async () => {
+  await remember({ mode: 'teamTimeline', songsToWin: 3 }, ['Anna', 'Bram', 'Kim']);
+  await open();
+  expect(await screen.findByRole('button', { name: 'Move Kim to B-side' })).toBeOnTheScreen();
+  await press('Move Bram to A-side');
+  expect(screen.getByText('Both teams need someone.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Start the game' })).toBeDisabled();
+  await press('Move Bram to B-side');
+  await press('Start the game');
+
+  expect(screen.getByText('A-side')).toBeOnTheScreen();
+  expect(screen.getByText('Talk it over together. Anna decides this time.')).toBeOnTheScreen();
+  await press('We’re ready');
+  await unpack('A-side’s records');
+  await fireEvent.press(screen.getAllByRole('radio', { name: /^(Before|After)/ })[0]!);
+  await press('Place it here');
+  expect(screen.getByRole('radio', { name: 'B-side' })).toBeOnTheScreen();
+  await press('Reveal the answer');
+  await skipReveal();
+  await press('Next song');
+  expect(screen.getByText('Talk it over together. Bram decides this time.')).toBeOnTheScreen();
+
+  const saved = await loadGame();
+  expect(saved?.session.teams.map(({ members }) => members.map(({ name }) => name))).toEqual([
+    ['Anna', 'Kim'],
+    ['Bram'],
+  ]);
+});
+
+test('after a game for teams everyone in the winning team has a win, and the others start', async () => {
+  await remember({ mode: 'teamTimeline', songsToWin: 3 }, ['Anna', 'Bram', 'Kim']);
+  await open();
+  await screen.findByRole('button', { name: 'Start the game' });
+  await press('Start the game');
+  jest.useFakeTimers();
+  try {
+    const settle = () => act(() => jest.advanceTimersByTimeAsync(4_000));
+    /** A-side is always right and B-side always wrong. */
+    for (let turn = 1; turn <= 3; turn += 1) {
+      const isA = turn % 2 === 1;
+      const { session } = (await loadGame())!;
+      const years = session.players.find(({ id }) => id === (isA ? 'A' : 'B'))!.timeline;
+      const right = years.filter(({ year }) => year < session.song.year).length;
+      await press('We’re ready');
+      await unpack(`${isA ? 'A' : 'B'}-side’s records`);
+      const gaps = screen.getAllByRole('radio', { name: /^(Before|After|Between)/ });
+      await fireEvent.press(gaps[isA ? right : right === 0 ? 1 : 0]!);
+      await press('Place it here');
+      await press('Reveal the answer');
+      await settle();
+      await settle();
+      await press(turn < 3 ? 'Next song' : 'See who won');
+    }
+    await settle();
+    expect(screen.getByText('A-side wins!')).toBeOnTheScreen();
+    expect(screen.getByText('Anna and Kim')).toBeOnTheScreen();
+    await press('Play again');
+    expect(screen.getByText('Talk it over together. Bram decides this time.')).toBeOnTheScreen();
+    expect((await loadGame())!.wins).toEqual({ Anna: 1, Kim: 1 });
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 test('damaged setup data never blocks the game', () => {
   expect(parseSetup('[').players).toEqual([]);
   expect(parseSetup('{"players":[null,{"name":"Bo"},{"name":"bo"},{"name":7}]}').players).toEqual([
-    { name: 'Bo', colour: 'coral' },
+    { name: 'Bo', colour: 'coral', team: 'A' },
   ]);
   expect(
     parseSetup('{"settings":{"mode":"whose","songsToWin":99,"genres":["x"]}}').settings,

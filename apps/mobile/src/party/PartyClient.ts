@@ -1,4 +1,4 @@
-import type { Action, Settings } from '@multi-hits/game';
+import type { Action, Settings, TeamId } from '@multi-hits/game';
 import {
   CLOSE_CODES,
   parseServerMessage,
@@ -220,6 +220,14 @@ export class PartyClient {
 
   kick(playerId: string): void {
     this.send({ type: 'kick', playerId });
+  }
+
+  setTeam(playerId: string, team: TeamId): void {
+    this.send({ type: 'setTeam', playerId, team });
+  }
+
+  shuffleTeams(): void {
+    this.send({ type: 'shuffleTeams' });
   }
 
   start(): void {

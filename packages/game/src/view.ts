@@ -11,6 +11,7 @@ import {
   type SessionPlayer,
   type ViewContext,
 } from './state';
+import { captainOf, isTimelineMode, sideOf } from './teams';
 import type { SessionView } from './types';
 
 /**
@@ -23,9 +24,11 @@ export function viewFor(
   context: ViewContext,
 ): SessionView {
   const session = settle(stored, context.now);
-  const viewer = findPlayer(session, viewerId);
+  const viewer = findPlayer(session, sideOf(session, viewerId, context.sharedDevice));
   const isRevealed = session.phase === 'revealed';
   const can = allowedActions(session, viewerId, context);
+
+  const usesSlots = can.some((type) => ['place', 'challenge', 'suggest'].includes(type));
 
   return {
     settings: session.settings,
@@ -34,6 +37,7 @@ export function viewFor(
     songsLeft: session.deck.length,
     phase: session.phase,
     you: viewer?.id ?? null,
+    me: viewer ? viewerId : null,
     can,
     players: session.players.map((player) => ({
       id: player.id,
@@ -44,8 +48,21 @@ export function viewFor(
       answered: isDone(session, player),
       online: player.offlineSince === null,
     })),
+    teams: session.teams.map(({ id, members }) => ({
+      id,
+      captainId: captainOf(session, id),
+      members: members.map((member) => {
+        const said = session.suggestions.find(({ playerId }) => playerId === member.id);
+        return {
+          id: member.id,
+          name: member.name,
+          online: member.offlineSince === null,
+          ...(said && id === viewer?.id ? { suggestion: said.answer } : {}),
+        };
+      }),
+    })),
     activePlayerId: session.activePlayerId,
-    openSlots: can.includes('place') || can.includes('challenge') ? freeSlots(session) : [],
+    openSlots: usesSlots ? freeSlots(session) : [],
     placement: session.placement,
     challenges: session.challenges,
     yourAnswer: viewer ? answerOf(session, viewer.id) : null,
@@ -61,11 +78,14 @@ export function viewFor(
     awards: isOver(session)
       ? awardsFor(
           session.settings.mode,
-          session.players.map((player) => ({
-            id: player.id,
-            score: scoreOf(session, player),
-            isWinner: session.winnerIds.includes(player.id),
-          })),
+          session.players.flatMap((player) => {
+            const team = session.teams.find(({ id }) => id === player.id);
+            return (team?.members ?? [player]).map(({ id }) => ({
+              id,
+              score: scoreOf(session, player),
+              isWinner: session.winnerIds.includes(player.id),
+            }));
+          }),
           session.history,
         )
       : [],
@@ -73,7 +93,7 @@ export function viewFor(
 }
 
 function isDone(session: Session, player: SessionPlayer): boolean {
-  if (session.settings.mode === 'timeline' && session.phase === 'answering' && !isOver(session)) {
+  if (isTimelineMode(session.settings.mode) && session.phase === 'answering' && !isOver(session)) {
     // The others can still bet once the song has a place, unless they have no tokens.
     return player.id !== session.activePlayerId && player.tokens === 0;
   }
