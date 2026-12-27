@@ -14,6 +14,15 @@ guesses where it belongs in time. A private prototype; see [the plan](docs/PLAN.
 Play on **one phone** that you pass around, or as a **party** where friends scan a code and join from
 the browser on their own phone.
 
+<p>
+  <img src="docs/screenshots/home.webp" width="200" alt="Home screen">
+  <img src="docs/screenshots/timeline-question.webp" width="200" alt="Placing a song on the timeline">
+  <img src="docs/screenshots/timeline-steal.webp" width="200" alt="Someone steals the record">
+  <img src="docs/screenshots/results.webp" width="200" alt="Result with awards">
+</p>
+
+[See every screen](docs/screenshots/README.md).
+
 ## Getting started
 
 You need Node 22 and pnpm (`corepack enable` installs the right version).
