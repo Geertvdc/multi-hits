@@ -61,7 +61,7 @@ function statesBeforeReveal(mode: Mode): Session[] {
       session = act(
         session,
         id,
-        mode === 'year' ? { type: 'guessYear', year } : { type: 'guessOwner', playerId: 'bob' },
+        mode === 'whose' ? { type: 'guessOwner', playerId: 'bob' } : { type: 'guessYear', year },
       );
       states.push(session);
     }
@@ -71,7 +71,7 @@ function statesBeforeReveal(mode: Mode): Session[] {
   return states;
 }
 
-test.each(['timeline', 'year', 'whose', 'teamTimeline'] as const)(
+test.each(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar'] as const)(
   '%s: no view gives the song away',
   (mode) => {
     const states = statesBeforeReveal(mode);
@@ -97,7 +97,7 @@ test.each(['timeline', 'year', 'whose', 'teamTimeline'] as const)(
   },
 );
 
-test.each(['timeline', 'year', 'whose', 'teamTimeline'] as const)(
+test.each(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar'] as const)(
   '%s: what is kept for the awards stays inside until the game is over',
   (mode) => {
     for (const session of statesBeforeReveal(mode)) {

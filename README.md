@@ -11,6 +11,7 @@ guesses where it belongs in time. A private prototype; see [the plan](docs/PLAN.
 | Closest year  | 2 to 12                 | Everyone guesses the year. The closer, the more points.                          |
 | Whose song?   | 3 to 12, own phone each | Everyone picks favourites in secret. Guess whose song is playing.                |
 | Team Timeline | 3 to 12, in two teams   | Fill one timeline together. Take turns to decide, and steal from the other team. |
+| Tug of war    | 2 to 12, in two teams   | Guess the year together. The closest team pulls the rope its way.                |
 
 Play on **one phone** that you pass around, or as a **party** where friends scan a code and join from
 the browser on their own phone.

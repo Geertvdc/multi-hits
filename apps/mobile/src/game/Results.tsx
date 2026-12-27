@@ -7,6 +7,7 @@ import { AppText, Button, Confetti, PlayerRow, Screen, Timeline } from '../ui';
 import { Awards } from './Awards';
 import { type Game, listNames, upperFirst } from './game';
 import { GoldRecord } from './GoldRecord';
+import { scoreUnit } from './mix';
 import { endLabel, tonightLabel, winnerTitle } from './wording';
 
 /** Highest score first. Equal scores share a place. */
@@ -134,7 +135,7 @@ export function Results({ game }: { game: Game }) {
                   offline={!player.online}
                   dense
                   score={player.score}
-                  scoreUnit={isTimeline ? 'records' : 'points'}
+                  scoreUnit={scoreUnit(view.settings.mode)}
                 />
               </View>
             </View>

@@ -1,10 +1,10 @@
 /** Shared contract for all modes. Screens and the server depend on it; change it with care. */
 import type { Genre, Song } from '@multi-hits/catalog';
 
-export type Mode = 'timeline' | 'year' | 'whose' | 'teamTimeline';
+export type Mode = 'timeline' | 'year' | 'whose' | 'teamTimeline' | 'tugOfWar';
 
 /** Modes in which two teams play against each other. */
-export const TEAM_MODES = ['teamTimeline'] as const satisfies readonly Mode[];
+export const TEAM_MODES = ['teamTimeline', 'tugOfWar'] as const satisfies readonly Mode[];
 
 /** Like the two sides of a record. */
 export const TEAM_IDS = ['A', 'B'] as const;
@@ -60,6 +60,10 @@ export interface TeamMemberView {
   readonly online: boolean;
   /** What they would answer. Only their own team sees it. Undefined when they said nothing. */
   readonly suggestion?: number | null;
+  /** Tug of war: whether they have guessed. In other modes true. */
+  readonly answered: boolean;
+  /** Tug of war, once revealed: their own guess, or null without one. */
+  readonly guess?: number | null;
 }
 
 export interface TeamView {
@@ -168,6 +172,7 @@ export const LIMITS = {
     year: { min: 2, max: 12 },
     whose: { min: 3, max: 12 },
     teamTimeline: { min: 3, max: 12 },
+    tugOfWar: { min: 2, max: 12 },
   },
 } as const;
 

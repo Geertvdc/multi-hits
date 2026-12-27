@@ -2,6 +2,7 @@ import {
   ENCORE_ROUNDS,
   LIMITS,
   MAX_TOKENS,
+  ROPE_STEPS,
   STARTING_TOKENS,
   yearPoints,
   type Mode,
@@ -16,6 +17,7 @@ import {
   PickingPicture,
   PointsPicture,
   RecordPicture,
+  RopePicture,
   TeamsPicture,
   WhosePicture,
   YearPicture,
@@ -115,5 +117,22 @@ export const guides: Record<Mode, Guide> = {
       },
     ],
     winning: 'The first team to collect enough records wins. The host chooses how many.',
+  },
+  tugOfWar: {
+    name: 'Tug of war',
+    players: `${count('tugOfWar')} in two teams`,
+    steps: [
+      {
+        title: 'Guess together',
+        text: 'Both teams guess the year of every song. On one phone you agree on a year. With your own phones everybody guesses, and the average counts: one wild guess hurts you all.',
+        picture: <YearPicture />,
+      },
+      {
+        title: 'Pull the rope',
+        text: 'The closest team pulls the rope one step its way, or two when it is spot on. Equally close? Then nothing moves.',
+        picture: <RopePicture />,
+      },
+    ],
+    winning: `${ROPE_STEPS} steps ahead and the rope is over the line: you win. If nobody gets there, the team that is ahead after the last round wins.`,
   },
 };

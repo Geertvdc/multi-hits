@@ -1,8 +1,8 @@
 import { ENCORE_ROUNDS } from '@multi-hits/catalog';
 
-import { insertByYear, isCorrectSlot, yearPoints } from './rules';
+import { insertByYear, isCorrectSlot, ROPE_STEPS, yearPoints } from './rules';
 import { findPlayer, ownersOf, scoreOf, type Session } from './state';
-import { captainOf, isTimelineMode } from './teams';
+import { captainOf, everyoneAnswers, isTimelineMode, teamYear } from './teams';
 import type { EndReason, RoundResult } from './types';
 
 /** Shows the answer, hands out the song or the points, and ends the game when it is time. */
@@ -11,7 +11,9 @@ export function reveal(session: Session): Session {
     ? scoreTimeline(session)
     : session.settings.mode === 'year'
       ? scoreYear(session)
-      : scoreWhose(session);
+      : session.settings.mode === 'whose'
+        ? scoreWhose(session)
+        : scoreTug(session);
   // Awards go to people, so a team is remembered as the member who decided for it.
   const personOf = (id: string) => captainOf(session, id);
   const byPerson = <T extends { readonly playerId: string }>(entry: T): T => ({
@@ -32,7 +34,9 @@ export function reveal(session: Session): Session {
         songWinnerId: songWinnerId && personOf(songWinnerId),
         bets: scored.challenges.map(byPerson),
         ownerIds: scored.ownerIds,
-        results: scored.results.map(byPerson),
+        results: (everyoneAnswers(scored.settings.mode) ? ownGuesses(scored) : scored.results).map(
+          byPerson,
+        ),
         bonusAwarded: false,
       },
     ],
@@ -57,6 +61,8 @@ export function endReason(session: Session): EndReason | null {
   const { mode, songsToWin, rounds } = session.settings;
   if (isTimelineMode(mode)) {
     if (session.players.some(({ timeline }) => timeline.length >= songsToWin)) return 'target';
+  } else if (mode === 'tugOfWar' && ropeLead(session) >= ROPE_STEPS) {
+    return 'target';
   } else if (session.turn >= rounds) {
     const hasEncore =
       session.turn < rounds + ENCORE_ROUNDS &&
@@ -112,6 +118,41 @@ function scoreYear(session: Session): Session {
     }),
   );
 }
+
+/** How many steps the leading team is ahead. */
+function ropeLead({ players }: Session): number {
+  const steps = players.map(({ points }) => points);
+  return Math.max(...steps) - Math.min(...steps);
+}
+
+/** The closest team pulls the rope one step, or two when it is exactly right. */
+function scoreTug(session: Session): Session {
+  const { year } = session.song;
+  const guesses = session.players.map(({ id }) => {
+    const answer = teamYear(session, id);
+    return { id, answer, off: answer === null ? Infinity : Math.abs(answer - year) };
+  });
+  const least = Math.min(...guesses.map(({ off }) => off));
+  const isDraw = guesses.every(({ off }) => off === least);
+  return addPoints(
+    session,
+    guesses.map(({ id, answer, off }) => ({
+      playerId: id,
+      answer,
+      correct: off === 0,
+      points: isDraw || off > least ? 0 : off === 0 ? 2 : 1,
+    })),
+  );
+}
+
+/** What each member guessed, for the awards. */
+const ownGuesses = ({ answers, song }: Session): RoundResult[] =>
+  answers.map(({ playerId, answer }) => ({
+    playerId,
+    answer,
+    correct: answer === song.year,
+    points: 0,
+  }));
 
 function scoreWhose(session: Session): Session {
   const ownerIds = ownersOf(session.players, session.song);

@@ -3,6 +3,8 @@ import { isTeamMode } from './teams';
 import { LIMITS, type Mode, type Settings } from './types';
 
 export const STARTING_TOKENS = 2;
+/** Tug of war: how far ahead a team must be to pull the rope over the line. */
+export const ROPE_STEPS = 4;
 export const MAX_TOKENS = 5;
 
 /**
@@ -14,7 +16,7 @@ export function suggestedLength(
   players: number,
 ): Pick<Settings, 'songsToWin' | 'rounds'> {
   // Two teams talk about every song, which takes longer than two players.
-  if (isTeamMode(mode)) return { songsToWin: 7, rounds: 10 };
+  if (isTeamMode(mode)) return { songsToWin: 7, rounds: 12 };
   const { min, max } = LIMITS.players[mode];
   const count = Math.min(max, Math.max(min, players));
   return {

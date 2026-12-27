@@ -1,6 +1,7 @@
 import {
   isTimelineMode,
   peopleIn,
+  ROPE_STEPS,
   type RoundResult,
   type SessionView,
   winningPeople,
@@ -150,6 +151,41 @@ export function yearVerdict({ view, sharedDevice, isYou, nameOf }: Game): Verdic
   return { ...distanceHeadline(mine ? distanceOf(mine.answer, year) : off), detail, celebrate };
 }
 
+/** "1 step" */
+export const stepsLabel = (count: number): string =>
+  count === 0 ? 'no pull' : count === 1 ? '1 step' : `${count} steps`;
+
+/** Who pulled the rope, and why. */
+export function tugVerdict({ view, sharedDevice, isYou, nameOf }: Game): Verdict {
+  const { year } = view.song!;
+  const [best, other] = byDistance(view.results, year);
+  if (!best || best.answer === null) {
+    return { headline: 'Time’s up!', detail: 'Nobody guessed.', tone: 'bad', celebrate: false };
+  }
+  const off = distanceOf(best.answer, year);
+  if (best.points === 0) {
+    const both = off === 0 ? 'exactly right' : `${years(off)} off`;
+    return {
+      headline: 'Stuck!',
+      detail: `Both teams were ${both}, so the rope stays where it is.`,
+      tone: 'signal',
+      celebrate: false,
+    };
+  }
+  const isYours = isYou(best.playerId);
+  const name = nameOf(best.playerId);
+  const than = other?.answer == null ? '' : `, against ${years(distanceOf(other.answer, year))}`;
+  return {
+    headline: isYours ? 'You pull!' : `${name} pulls!`,
+    detail:
+      off === 0
+        ? `Spot on, and that’s worth ${stepsLabel(best.points)}.`
+        : `${isYours ? 'You were' : `${name} was`} ${years(off)} off${than}.`,
+    tone: isYours || sharedDevice ? 'good' : 'bad',
+    celebrate: sharedDevice || isYours,
+  };
+}
+
 const distanceOf = (answer: RoundResult['answer'], year: number) => Math.abs(Number(answer) - year);
 
 export function whoseVerdict({ view, isYou, nameOf }: Game): Verdict {
@@ -181,7 +217,9 @@ export const verdictOf = (game: Game): Verdict =>
     ? timelineVerdict(game)
     : game.view.settings.mode === 'year'
       ? yearVerdict(game)
-      : whoseVerdict(game);
+      : game.view.settings.mode === 'tugOfWar'
+        ? tugVerdict(game)
+        : whoseVerdict(game);
 
 /** Why the game is over, in one sentence. */
 export function endLabel({ view }: Game): string {
@@ -190,6 +228,7 @@ export function endLabel({ view }: Game): string {
   const encores = encoreNumber(view);
   switch (endReason) {
     case 'target':
+      if (settings.mode === 'tugOfWar') return `${ROPE_STEPS} steps ahead: over the line!`;
       return `First to ${settings.songsToWin} records.`;
     case 'rounds':
       if (encores > 0) {
@@ -199,7 +238,9 @@ export function endLabel({ view }: Game): string {
       }
       return isDraw
         ? `Equal after ${settings.rounds} rounds.`
-        : `The most points after ${settings.rounds} rounds.`;
+        : settings.mode === 'tugOfWar'
+          ? `Ahead on the rope after ${settings.rounds} rounds.`
+          : `The most points after ${settings.rounds} rounds.`;
     case 'songsOut':
       return `The songs ran out, so ${isDraw ? 'the leaders share the win' : 'the leader wins'}.`;
     case 'tooFewPlayers':
@@ -226,7 +267,8 @@ export function announcement(game: Game, showsResults: boolean): string {
     return `${headline} ${detail} ${title} by ${artist}, ${year}.`;
   }
   const round = roundLabel(view);
-  if (view.settings.mode === 'year') return `${round}. Which year is this song from?`;
+  if (view.settings.mode === 'year' || view.settings.mode === 'tugOfWar')
+    return `${round}. Which year is this song from?`;
   if (view.settings.mode === 'whose') return `${round}. Whose song is this?`;
   if (!active) return round;
   if (view.phase === 'answering') {

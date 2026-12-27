@@ -1,7 +1,14 @@
 /** Rules for all modes. Pure functions: every change returns a new session. */
 export { GameError, type GameErrorCode } from './errors';
 export { ENCORE_ROUNDS } from '@multi-hits/catalog';
-export { isCorrectSlot, MAX_TOKENS, STARTING_TOKENS, suggestedLength, yearPoints } from './rules';
+export {
+  isCorrectSlot,
+  MAX_TOKENS,
+  ROPE_STEPS,
+  STARTING_TOKENS,
+  suggestedLength,
+  yearPoints,
+} from './rules';
 export {
   applyAction,
   createSession,
@@ -16,6 +23,7 @@ export {
 export { OFFLINE_GRACE_MS, type Session, type ViewContext } from './state';
 export {
   contestantCount,
+  everyoneAnswers,
   isTeamMode,
   isTimelineMode,
   peopleIn,

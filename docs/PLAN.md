@@ -26,7 +26,7 @@ Core round:
 | Bonus token for naming artist and title                                       | First version, judged by the group |
 | Taste mix: each player picks favourite artists, and the game favours overlaps | Second version                     |
 | "Whose song is this?": guess which player picked it                           | Second version                     |
-| Teams: two against each other, first Team Timeline                            | Built, on top of phase 3           |
+| Teams: two against each other, Team Timeline and Tug of war                   | Built, on top of phase 3           |
 | A handicap by birth year                                                      | Later                              |
 | Mixes from real Spotify history or playlists, for added users                 | Second version                     |
 

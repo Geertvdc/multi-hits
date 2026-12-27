@@ -21,7 +21,12 @@ export const MODE_NAMES: Record<Mode, string> = {
   year: 'Closest year',
   whose: 'Whose song?',
   teamTimeline: 'Team Timeline',
+  tugOfWar: 'Tug of war',
 };
+
+/** What a score counts. */
+export const scoreUnit = (mode: Mode): string =>
+  isTimelineMode(mode) ? 'records' : mode === 'tugOfWar' ? 'steps' : 'points';
 
 export const GENRE_NAMES: Record<Genre, string> = {
   pop: 'Pop',

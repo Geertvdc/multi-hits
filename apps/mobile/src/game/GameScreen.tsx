@@ -19,6 +19,7 @@ const rounds = {
   year: YearRound,
   whose: WhoseRound,
   teamTimeline: TimelineRound,
+  tugOfWar: YearRound,
 };
 
 /** Every moment of a game that has started, in every mode and for every player. */

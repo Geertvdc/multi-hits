@@ -1,10 +1,11 @@
-import { isTimelineMode } from '@multi-hits/game';
+import { isTimelineMode, ROPE_STEPS } from '@multi-hits/game';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { space } from '../theme';
 import { AppText, Button, PlayerRow, Sheet, Timeline } from '../ui';
 import { type Game, listNames } from './game';
+import { scoreUnit } from './mix';
 import { ranking } from './Results';
 
 const LEAVE_TITLE = 'Leave the game?';
@@ -85,7 +86,9 @@ function Scores({
       <AppText tone="muted">
         {isTimeline
           ? `First to ${view.settings.songsToWin} records wins. Tap a ${view.teams.length > 0 ? 'team' : 'player'} to see their records.`
-          : `The most points after ${view.settings.rounds} rounds wins. If it’s level, an encore decides.`}
+          : view.settings.mode === 'tugOfWar'
+            ? `These are the steps each team has pulled. ${ROPE_STEPS} ahead wins, or the lead after ${view.settings.rounds} rounds.`
+            : `The most points after ${view.settings.rounds} rounds wins. If it’s level, an encore decides.`}
       </AppText>
       <View>
         {ranking(view.players).map(({ player }) => {
@@ -100,7 +103,7 @@ function Scores({
                 offline={!online}
                 active={id === view.activePlayerId}
                 score={score}
-                scoreUnit={isTimeline ? 'records' : 'points'}
+                scoreUnit={scoreUnit(view.settings.mode)}
                 tokens={isTimeline ? tokens : undefined}
                 onPress={isTimeline ? () => setOpenId(isOpen ? null : id) : undefined}
                 accessibilityHint={isOpen ? 'Hides the records' : 'Shows the records'}

@@ -40,14 +40,17 @@ const TIMELINE: readonly Rule[] = [
   { id: 'highRoller', min: 2, measure: lostBets },
 ];
 
+const YEARS: readonly Rule[] = [
+  { id: 'bullseye', min: 2, measure: exactYears },
+  { id: 'timeTraveller', min: 15, measure: biggestMiss },
+  { id: 'stuckInThePast', min: 4, measure: averageTooEarly },
+];
+
 const RULES: Record<Mode, readonly Rule[]> = {
   timeline: TIMELINE,
   teamTimeline: TIMELINE,
-  year: [
-    { id: 'bullseye', min: 2, measure: exactYears },
-    { id: 'timeTraveller', min: 15, measure: biggestMiss },
-    { id: 'stuckInThePast', min: 4, measure: averageTooEarly },
-  ],
+  year: YEARS,
+  tugOfWar: YEARS,
   whose: [
     { id: 'mindReader', min: 3, measure: ownersFound },
     { id: 'pokerFace', min: 2, measure: timesFooled },

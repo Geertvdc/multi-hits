@@ -296,6 +296,25 @@ test('after a game for teams everyone in the winning team has a win, and the oth
   }
 });
 
+test('in tug of war the teams guess one after the other, and see the answer together', async () => {
+  await remember({ mode: 'tugOfWar', rounds: 5 });
+  await open();
+  await screen.findByRole('button', { name: 'Start the game' });
+  await press('Start the game');
+  for (const [line, year] of [
+    ['You guess first. Whisper, or the others will hear the year!', '1980'],
+    ['The other team has guessed. No peeking!', '1990'],
+  ] as const) {
+    expect(screen.getByText(line)).toBeOnTheScreen();
+    await press('We’re ready');
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/You said/);
+    await fireEvent.changeText(screen.getByLabelText(/type a year/), year);
+    await press(`Lock in ${year}`);
+  }
+  expect(screen.getByText('Put the phone where everyone can see it.')).toBeOnTheScreen();
+  expectNoSecrets();
+});
+
 test('damaged setup data never blocks the game', () => {
   expect(parseSetup('[').players).toEqual([]);
   expect(parseSetup('{"players":[null,{"name":"Bo"},{"name":"bo"},{"name":7}]}').players).toEqual([

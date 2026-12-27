@@ -17,6 +17,7 @@ export * from './RecordReveal';
 export * from './RecordStage';
 export * from './revealSteps';
 export * from './RoomCode';
+export * from './Rope';
 export * from './Screen';
 export * from './Segmented';
 export * from './Sheet';

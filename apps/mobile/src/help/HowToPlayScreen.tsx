@@ -10,7 +10,7 @@ import { guides } from './guides';
 
 const MODES = Object.keys(guides) as Mode[];
 
-/** Each mode in three cards. `mode` is the one that is open first. */
+/** Each mode in two or three cards. `mode` is the one that is open first. */
 export function HowToPlayScreen({ mode: first = 'timeline' }: { mode?: Mode }) {
   const [mode, setMode] = useState<Mode>(first);
   const { players, steps, winning } = guides[mode];

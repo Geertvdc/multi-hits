@@ -52,6 +52,30 @@ export function captainOf({ teams, settings, turn }: Session, sideId: string): s
 export const decides = (session: Session, actorId: string, sideId: string): boolean =>
   actorId === sideId || captainOf(session, sideId) === actorId;
 
+/** Modes in which every member answers, and the team's answer is made from all of them. */
+export const everyoneAnswers = (mode: Mode): boolean => mode === 'tugOfWar';
+
+const hasAnswered = ({ answers }: Session, id: string): boolean =>
+  answers.some(({ playerId }) => playerId === id);
+
+/** Members the team still waits for. On a shared phone the team answers once, as a whole. */
+export const membersToAnswer = (session: Session, sideId: string): readonly SessionMember[] =>
+  hasAnswered(session, sideId)
+    ? []
+    : (session.teams.find(({ id }) => id === sideId)?.members ?? []).filter(
+        ({ id }) => !hasAnswered(session, id),
+      );
+
+/** Tug of war: the average year of everybody in the team who guessed, or null. */
+export function teamYear({ answers, teams }: Session, sideId: string): number | null {
+  const members = teams.find(({ id }) => id === sideId)?.members ?? [];
+  const years = answers
+    .filter(({ playerId }) => playerId === sideId || members.some(({ id }) => id === playerId))
+    .map(({ answer }) => Number(answer));
+  if (years.length === 0) return null;
+  return Math.round(years.reduce((sum, year) => sum + year, 0) / years.length);
+}
+
 /** Changes who is in the teams. A team is only offline when all its members are. */
 export function withMembers(
   session: Session,
