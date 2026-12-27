@@ -1,4 +1,3 @@
-// By path because `@multi-hits/protocol` is not a dependency of the app yet. Types only.
 import type { JukeboxStatus, PlaybackProblem } from '@multi-hits/protocol';
 
 export type { JukeboxStatus, PlaybackProblem };
