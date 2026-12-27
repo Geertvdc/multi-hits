@@ -38,7 +38,7 @@ A new workspace package needs `lint`, `typecheck` and `test` scripts, or `pnpm c
 - Keep TypeScript strict. Don't use `any`, or disable a rule, without a comment saying why.
 - Update the docs in the same change when a command, decision or phase status changes.
 
-A task is done when `pnpm check` passes. If it touches native code or playback, it must also be
+A task is done when `pnpm check` passes. Changes to party mode also need `pnpm test:party`. If it touches native code or playback, it must also be
 tried on a real phone; say so plainly if that has not happened.
 
 ## Spotify limits

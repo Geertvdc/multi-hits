@@ -56,6 +56,8 @@ currentSong(session): Song                               // for the jukebox only
 - **Whose song:** every player answers, also the owner, so nothing leaks. Any owner is a correct
   answer, worth 2. Owners score nothing for their own guess, and 2 when some but not all of the
   others guess right. Songs are spread evenly over the players.
+- **At the last moment:** a gap or year that was chosen but not confirmed still counts when the time is
+  up. A bet does not, because it costs a token. An untouched year dial records no guess.
 - **Encore:** in Closest year and Whose song, a shared lead after the last round adds a round for
   everyone, at most three times. The highest total wins. Still equal, or no songs left, is a draw.
   When a leaver breaks the tie after a reveal, the game ends there.
@@ -67,6 +69,8 @@ currentSong(session): Song                               // for the jukebox only
 - **Length:** follows the number of players in the lobby until the host changes it. Timeline needs
   one and a half times the songs to win, as nobody places some of them right.
 - **Music:** the last song plays on after its reveal, until the lobby.
+- **Music commands:** the jukebox always obeys a stop, whatever its round. A phone that returns and no
+  longer plays the music gets one too.
 - **Leaving:** if the active player leaves, the song is replaced and the next player is up. Below the
   minimum number of players the game ends with the current leaders. Offline players count as having
   passed after 30 seconds.
@@ -77,8 +81,11 @@ currentSong(session): Song                               // for the jukebox only
 
 ## Steps
 
+Status, 2026-12-27: all steps are done, tested in browsers. Not checked yet: anything on a real phone,
+and large system text.
+
 0. **Foundation.** Contracts, packages, all dependencies, configuration for web and local network.
-1. **Song list.** Each song's year confirmed by two sources. Tests for every song. `countSongs`,
+1. **Song list.** Years written by hand and checked with Wikidata; where they differ, decided by hand. Tests for every song. `countSongs`,
    `buildDeck` with the taste mix: 60% songs by artists picked by several players, 30% by other
    picked artists, 10% anything; gaps are filled from the filtered list.
 2. **Session engine.** All modes from start to finish, leaving, deadlines. A test with a sentinel
@@ -97,7 +104,7 @@ currentSong(session): Song                               // for the jukebox only
 8. **Favourites.** Search and pick; optionally fill from the player's top Spotify artists.
 9. **Help and settings.** Three-card explanation, server address, haptics, playback test, credits.
 10. **Party command.** `pnpm party` builds the web app, starts the server and prints the addresses.
-11. **Extra features.** At most three, chosen after a critic plays the whole app.
+11. **Extra features.** Awards, encores and the evening's wins, chosen after a critic's review.
 12. **Polish.** Reveal, winner and lobby moments. Checked at 320 px, desktop, large text, reduced
     motion, 12 players and a 15-song timeline.
 13. **Final review.** Independent review, every mode played with separate browsers, docs updated.
