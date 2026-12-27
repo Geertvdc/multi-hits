@@ -20,8 +20,12 @@ export interface LocalGame {
 }
 
 /** Raise the number when the shape of a session changes: an old game is then forgotten. */
-export const GAME_KEY = 'multi-hits/local-game/v3';
-const OLD_KEYS = ['multi-hits/local-game/v1', 'multi-hits/local-game/v2'];
+export const GAME_KEY = 'multi-hits/local-game/v4';
+const OLD_KEYS = [
+  'multi-hits/local-game/v1',
+  'multi-hits/local-game/v2',
+  'multi-hits/local-game/v3',
+];
 
 const listeners = new Set<() => void>();
 /** Writes follow each other, so an older game never overwrites a newer one. */

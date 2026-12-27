@@ -71,6 +71,8 @@ async function shoot(page, name) {
 /** What a player does next, the most important first. */
 const MOVES = [
   /^Lock in/,
+  'Prove it!',
+  'Open the bidding',
   'Place it here',
   'Pass',
   'See who won',
@@ -509,6 +511,43 @@ async function teamParty() {
   await play(four);
   await host.see(/over the line|on the rope|level/i);
   await shoot(host, 'results-tug');
+  await host.click('button', 'Play again');
+  await ben.see('4 players in');
+
+  step('Prove it: a suggestion, a bid and a proof, and then to the end');
+  await chooseTeamGame(host, 'Prove it');
+  while (await host.has('button', 'Rounds: less')) await host.click('button', 'Rounds: less');
+  await host.click('button', 'Done');
+  await host.click('button', 'Start the game');
+  const holding = async (label) => {
+    let found;
+    await host.until(label, async () => {
+      for (const page of four) if (await page.has('button', label)) found = page;
+      return found;
+    });
+    return found;
+  };
+  const adviser = await holding('Suggest it');
+  const opener = await holding('Open the bidding');
+  await adviser.click('button', 'Suggest it');
+  await opener.see(`${adviser.name}: Within 5 years`);
+  await shoot(opener, 'prove-bid');
+  await opener.click('button', 'Open the bidding');
+  const doubter = await holding('Outbid');
+  await shoot(doubter, 'prove-outbid');
+  await doubter.click('button', 'Prove it!');
+  await opener.see('Turn the dial');
+  await shoot(opener, 'prove-proof');
+  await opener.click('button', '10 years earlier');
+  await opener.click('button', /^Lock in/);
+  await opener.until('the answer', async () => {
+    await opener.skipReveal();
+    return /Proven!|Busted!/.test(await opener.text());
+  });
+  await shoot(opener, 'prove-answer');
+  await play(four);
+  await host.see(/after 5 rounds|encore/);
+  await shoot(host, 'results-prove');
   await host.click('button', 'Play again');
   await ben.see('4 players in');
 }

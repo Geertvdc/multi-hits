@@ -1,10 +1,14 @@
 /** Shared contract for all modes. Screens and the server depend on it; change it with care. */
 import type { Genre, Song } from '@multi-hits/catalog';
 
-export type Mode = 'timeline' | 'year' | 'whose' | 'teamTimeline' | 'tugOfWar';
+export type Mode = 'timeline' | 'year' | 'whose' | 'teamTimeline' | 'tugOfWar' | 'proveIt';
 
 /** Modes in which two teams play against each other. */
-export const TEAM_MODES = ['teamTimeline', 'tugOfWar'] as const satisfies readonly Mode[];
+export const TEAM_MODES = [
+  'teamTimeline',
+  'tugOfWar',
+  'proveIt',
+] as const satisfies readonly Mode[];
 
 /** Like the two sides of a record. */
 export const TEAM_IDS = ['A', 'B'] as const;
@@ -34,9 +38,13 @@ export type Action =
   | { readonly type: 'guessOwner'; readonly playerId: string }
   /**
    * Teams only: shows your team what you would answer, while someone else decides. A slot, or null
-   * for not betting.
+   * for not betting. In Prove it: a bid, null for "Prove it!", or the year.
    */
   | { readonly type: 'suggest'; readonly answer: number | null }
+  /** Prove it: "we can name the year, give or take this many years". Lower than the last bid. */
+  | { readonly type: 'bid'; readonly years: number }
+  /** Prove it: the other team has to name the year now. */
+  | { readonly type: 'doubt' }
   | { readonly type: 'reveal' }
   | { readonly type: 'awardBonus' }
   | { readonly type: 'next' }
@@ -107,7 +115,8 @@ export type AwardId =
   | 'stuckInThePast'
   // Whose song
   | 'mindReader'
-  | 'pokerFace';
+  | 'pokerFace'
+  | 'lieDetector';
 
 export interface Award {
   readonly id: AwardId;
@@ -144,6 +153,10 @@ export interface SessionView {
   readonly openSlots: readonly number[];
   readonly placement: number | null;
   readonly challenges: readonly { readonly playerId: string; readonly slot: number }[];
+  /** Prove it: the last bid, by the team with this ID. */
+  readonly bid: { readonly playerId: string; readonly years: number } | null;
+  /** Prove it: the bidding is over and the active team names the year. */
+  readonly proving: boolean;
   readonly yourAnswer: number | string | null;
   /** Null until revealed. */
   readonly song: Song | null;
@@ -173,6 +186,7 @@ export const LIMITS = {
     whose: { min: 3, max: 12 },
     teamTimeline: { min: 3, max: 12 },
     tugOfWar: { min: 2, max: 12 },
+    proveIt: { min: 2, max: 12 },
   },
 } as const;
 

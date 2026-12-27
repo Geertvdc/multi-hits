@@ -12,10 +12,12 @@ import type { ReactNode } from 'react';
 import {
   AdvicePicture,
   BettingPicture,
+  BidPicture,
   GapPicture,
   OwnerScorePicture,
   PickingPicture,
   PointsPicture,
+  ProofPicture,
   RecordPicture,
   RopePicture,
   TeamsPicture,
@@ -134,5 +136,27 @@ export const guides: Record<Mode, Guide> = {
       },
     ],
     winning: `${ROPE_STEPS} steps ahead and the rope is over the line: you win. If nobody gets there, the team that is ahead after the last round wins.`,
+  },
+  proveIt: {
+    name: 'Prove it',
+    players: `${count('proveIt')} in two teams`,
+    steps: [
+      {
+        title: 'Make a bid',
+        text: 'How close can you get to the year? “Within 5 years.” The other team can go lower: “Within 3!” Nobody has to know the song. Bluffing is allowed.',
+        picture: <BidPicture />,
+      },
+      {
+        title: 'Say “Prove it!”',
+        text: 'Don’t believe them? Then they have to name the year. Close enough and the point is theirs. If not, it is yours.',
+        picture: <ProofPicture />,
+      },
+      {
+        title: 'Talk it over',
+        text: 'One phone lies in the middle, with a half for each team. With your own phones one of you decides, someone else for every song, and the others send suggestions.',
+        picture: <TeamsPicture />,
+      },
+    ],
+    winning: `Most points after the last round wins. Level at the top? Then an encore decides, up to ${ENCORE_ROUNDS} extra songs.`,
   },
 };

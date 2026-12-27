@@ -721,3 +721,70 @@ describe('tug of war', () => {
     ).toBeOnTheScreen();
   });
 });
+
+describe('prove it', () => {
+  // The first song is from 1985.
+  const table = () =>
+    begin(
+      { mode: 'proveIt', rounds: 5 },
+      [1985, 1995, 2005, 2010],
+      [
+        { ...seat('Anna'), team: 'A' },
+        { ...seat('Bram'), team: 'B' },
+        { ...seat('Kim'), team: 'A' },
+      ],
+    );
+
+  test('on one phone both teams bid on their own half, until one has to prove it', async () => {
+    await render(<Table start={table()} viewer="shared" />);
+    await hangPoster();
+    expect(screen.queryByRole('button', { name: 'Prove it!' })).toBeNull();
+    await press('Bolder: one year less');
+    await press('Open the bidding');
+    expect(screen.getByText('A-side says')).toBeOnTheScreen();
+    // B-side starts just below it, and cannot go up.
+    expect(screen.getByRole('button', { name: 'Safer: one year more' })).toBeDisabled();
+    await press('Outbid');
+    expect(latest.bid).toEqual({ playerId: 'B', years: 3 });
+    await press('Prove it!');
+    expect(screen.getByText('B-side said: within 3 years')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText(/type a year/), '1981');
+    await press('Lock in 1981');
+    await skipReveal();
+    expect(screen.getByText('Busted!')).toBeOnTheScreen();
+    expect(
+      screen.getByText('4 years off, but B-side said within 3 years. The point goes to A-side.'),
+    ).toBeOnTheScreen();
+  });
+
+  test('teammates send suggestions, and the captain decides', async () => {
+    await render(<Table start={table()} viewer="kim" />);
+    await press('Suggest it');
+    expect(latest.bid).toBeNull();
+    expect(screen.getByText('You: Within 5 years')).toBeOnTheScreen();
+    const advised = latest;
+    await screen.unmount();
+
+    await render(<Table start={advised} viewer="anna" />);
+    expect(screen.getByText('Kim: Within 5 years')).toBeOnTheScreen();
+    await press('Open the bidding');
+    expect(screen.queryByRole('button', { name: 'Outbid' })).toBeNull();
+    const opened = latest;
+    await screen.unmount();
+
+    await render(<Table start={opened} viewer="bram" />);
+    await press('Prove it!');
+    expect(screen.getByText('Anna has to name the year')).toBeOnTheScreen();
+    const doubted = latest;
+    await screen.unmount();
+
+    await render(<Table start={doubted} viewer="anna" />);
+    await fireEvent.changeText(screen.getByLabelText(/type a year/), '1988');
+    await press('Lock in 1988');
+    await skipReveal();
+    expect(screen.getByText('Proven!')).toBeOnTheScreen();
+    expect(
+      screen.getByText('3 years off, and 5 was enough. The point goes to you.'),
+    ).toBeOnTheScreen();
+  });
+});

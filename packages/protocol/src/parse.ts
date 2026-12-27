@@ -1,5 +1,5 @@
 import { DECADES, GENRES } from '@multi-hits/catalog';
-import { GUESS_YEARS, LIMITS, TEAM_IDS } from '@multi-hits/game';
+import { GUESS_YEARS, LIMITS, MAX_BID, TEAM_IDS } from '@multi-hits/game';
 import { z } from 'zod';
 
 import { MAX_MESSAGE_LENGTH } from './limits';
@@ -45,7 +45,7 @@ const code = z
   );
 
 const settings = z.strictObject({
-  mode: z.enum(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar']),
+  mode: z.enum(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar', 'proveIt']),
   songsToWin: z.int().min(LIMITS.songsToWin.min).max(LIMITS.songsToWin.max),
   rounds: z.int().min(LIMITS.rounds.min).max(LIMITS.rounds.max),
   decades: z
@@ -66,7 +66,12 @@ const action = z.discriminatedUnion('type', [
     year: z.int().min(GUESS_YEARS.min).max(GUESS_YEARS.max),
   }),
   z.strictObject({ type: z.literal('guessOwner'), playerId: id }),
-  z.strictObject({ type: z.literal('suggest'), answer: slot.nullable() }),
+  z.strictObject({
+    type: z.literal('suggest'),
+    answer: z.int().min(0).max(GUESS_YEARS.max).nullable(),
+  }),
+  z.strictObject({ type: z.literal('bid'), years: z.int().min(0).max(MAX_BID) }),
+  z.strictObject({ type: z.literal('doubt') }),
   z.strictObject({ type: z.literal('reveal') }),
   z.strictObject({ type: z.literal('awardBonus') }),
   z.strictObject({ type: z.literal('next') }),

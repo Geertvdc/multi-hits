@@ -11,6 +11,7 @@ import {
   type SessionView,
   type Settings,
   startTimer,
+  takesTurns,
   tick,
   viewFor,
   winningPeople,
@@ -86,7 +87,8 @@ export function phoneBelongsTo(
   missed: readonly string[] = [],
 ): string {
   if (isTimelineMode(view.settings.mode)) return session.activePlayerId ?? EVERYONE;
-  if (view.phase === 'revealed') return EVERYONE;
+  // In Prove it the phone stays between the teams.
+  if (view.phase === 'revealed' || view.settings.mode === 'proveIt') return EVERYONE;
   // Someone else starts each round, so nobody always has the longest time to think.
   const { players, turn } = view;
   const first = (turn - 1) % players.length;
@@ -155,7 +157,7 @@ export function useLocalSession(playback: Playback): LocalSession {
   const beginTimer = useEffectEvent(() => {
     const seconds = session?.settings.answerSeconds;
     if (!seconds || publicView?.phase !== 'answering') return;
-    if (mode && isTimelineMode(mode)) change(startTimer);
+    if (mode && takesTurns(mode)) change(startTimer);
     else if (turnTimer?.turn !== turn) {
       setNow(Date.now());
       setTurnTimer({ turn, endsAt: Date.now() + seconds * 1000 });
@@ -179,7 +181,7 @@ export function useLocalSession(playback: Playback): LocalSession {
     else forgetGame();
   }, [game]);
 
-  const viewerId = owner === EVERYONE ? null : owner;
+  const viewerId = mode === 'proveIt' ? session!.activePlayerId : owner === EVERYONE ? null : owner;
   const turnEndsAt = turnTimer?.turn === turn ? turnTimer.endsAt : null;
   const missTurn = useEffectEvent(() => {
     if (!game || !viewerId || publicView?.phase !== 'answering') return;
@@ -197,7 +199,7 @@ export function useLocalSession(playback: Playback): LocalSession {
   const view = useMemo(() => {
     if (!session) return null;
     const own = viewFor(session, viewerId, { now, isHost: true, sharedDevice: true });
-    if (isTimelineMode(own.settings.mode)) return own;
+    if (takesTurns(own.settings.mode)) return own;
     const players = own.players.map((player) =>
       missed.includes(player.id) ? { ...player, answered: true } : player,
     );

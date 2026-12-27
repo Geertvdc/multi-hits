@@ -13,6 +13,9 @@ export const isTeamMode = (mode: Mode): boolean => TEAM_MODES.some((other) => ot
 export const isTimelineMode = (mode: Mode): boolean =>
   mode === 'timeline' || mode === 'teamTimeline';
 
+/** Modes in which one player or team at a time has something to do. */
+export const takesTurns = (mode: Mode): boolean => isTimelineMode(mode) || mode === 'proveIt';
+
 /** How many timelines or scores there are: teams count as one. */
 export const contestantCount = (mode: Mode, playerCount: number): number =>
   isTeamMode(mode) ? TEAM_IDS.length : playerCount;

@@ -34,6 +34,7 @@ export const LOCAL_MODES = [
   'year',
   'teamTimeline',
   'tugOfWar',
+  'proveIt',
 ] as const satisfies readonly Mode[];
 export const MAX_PLAYERS = LIMITS.players.year.max;
 

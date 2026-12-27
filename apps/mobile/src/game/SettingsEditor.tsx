@@ -34,6 +34,8 @@ const EXPLANATIONS: Record<Mode, string> = {
   teamTimeline:
     'Each team fills one timeline together. You take turns to decide, and the other team can steal.',
   tugOfWar: `Both teams guess the year. The closest pulls the rope a step, or two when it’s spot on. ${ROPE_STEPS} steps ahead wins.`,
+  proveIt:
+    'Outbid each other: “We can get it within 5 years.” “Within 3!” Until somebody says “Prove it!”',
 };
 
 export interface SettingsEditorProps {

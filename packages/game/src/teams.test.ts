@@ -6,6 +6,7 @@ import {
   ROPE_STEPS,
   type Session,
   setOnline,
+  startTimer,
   type TeamId,
   winningPeople,
 } from './index';
@@ -231,5 +232,103 @@ describe('Tug of war', () => {
     session = removePlayer(session, 'dee', NOW);
     expect(see(session, null).phase).toBe('answering');
     expect(see(session, null, { now: NOW + 31_000 }).phase).toBe('revealed');
+  });
+});
+
+describe('Prove it', () => {
+  // The first song is from 1985.
+  const table = (settings = {}) =>
+    start(
+      { mode: 'proveIt', rounds: 5, ...settings },
+      SEATS,
+      [1985, 1986, 1987, 1988, 1989, 1990].map((year) => song(year)),
+    );
+  const bid = (session: Session, by: string, years: number) =>
+    act(session, by, { type: 'bid', years });
+  const doubt = (session: Session, by: string) => act(session, by, { type: 'doubt' });
+  const guess = (session: Session, by: string, year: number) =>
+    act(session, by, { type: 'guessYear', year });
+  const points = (session: Session) => see(session, null).players.map(({ score }) => score);
+
+  test('teams outbid each other until one has to prove it', () => {
+    let session = table();
+    expect(see(session, 'ann').can).toEqual(['bid']);
+    expect(see(session, 'cas').can).toEqual(['suggest']);
+    expect(see(session, 'bob').can).toEqual([]);
+    session = bid(session, 'ann', 5);
+    expect(see(session, 'bob').can).toEqual(['bid', 'doubt']);
+    expect(codeOf(() => bid(session, 'bob', 5))).toBe('invalidAnswer');
+    session = bid(session, 'bob', 3);
+    expect(see(session, null)).toMatchObject({
+      activePlayerId: 'A',
+      bid: { playerId: 'B', years: 3 },
+      proving: false,
+    });
+    session = doubt(session, 'ann');
+    expect(see(session, null)).toMatchObject({ activePlayerId: 'B', proving: true });
+    expect(see(session, 'bob').can).toEqual(['guessYear']);
+    expect(see(session, 'ann').can).toEqual([]);
+
+    // Just within three years: the point is theirs.
+    expect(points(guess(session, 'bob', 1982))).toEqual([0, 1]);
+    // Just outside: it goes to the team that doubted.
+    const missed = guess(session, 'bob', 1981);
+    expect(points(missed)).toEqual([1, 0]);
+    expect(see(missed, null)).toMatchObject({ phase: 'revealed', songWinnerId: 'A' });
+    // The other team opens the next song.
+    expect(see(next(missed), null)).toMatchObject({ activePlayerId: 'B', bid: null });
+  });
+
+  test('exactly right cannot be outbid, so it must be proven at once', () => {
+    const session = bid(table(), 'ann', 0);
+    expect(see(session, null)).toMatchObject({ activePlayerId: 'A', proving: true });
+    expect(points(guess(session, 'ann', 1986))).toEqual([0, 1]);
+  });
+
+  test('teammates advise on bids, doubts and the year', () => {
+    const advise = (session: Session, by: string, answer: number | null) =>
+      act(session, by, { type: 'suggest', answer });
+    const heard = (session: Session, by: string) =>
+      see(session, by).teams.flatMap(({ members }) =>
+        members.flatMap(({ suggestion }) => (suggestion === undefined ? [] : [suggestion])),
+      );
+    let session = table();
+    expect(codeOf(() => advise(session, 'cas', null))).toBe('invalidAnswer');
+    session = advise(session, 'cas', 4);
+    expect(heard(session, 'ann')).toEqual([4]);
+    expect(heard(session, 'bob')).toEqual([]);
+    session = advise(bid(session, 'ann', 4), 'dee', null);
+    expect(heard(session, 'bob')).toEqual([null]);
+    session = doubt(session, 'bob');
+    expect(codeOf(() => advise(session, 'cas', 4))).toBe('invalidAnswer');
+    expect(heard(advise(session, 'cas', 1984), 'ann')).toEqual([1984]);
+  });
+
+  test('when the time is up a bid is doubted, a proof fails, and no bid is worth nothing', () => {
+    const timed = startTimer(table({ answerSeconds: 30 }), NOW);
+    const at = (session: Session, seconds: number) =>
+      see(session, null, { now: NOW + seconds * 1000 });
+    expect(at(timed, 30)).toMatchObject({ phase: 'revealed', results: [], songWinnerId: null });
+
+    // Fifteen seconds to answer a bid, then thirty to prove it.
+    const session = bid(timed, 'ann', 5);
+    expect(at(session, 14)).toMatchObject({ proving: false });
+    expect(at(session, 20)).toMatchObject({ proving: true, activePlayerId: 'A' });
+    expect(at(session, 20).deadlineAt).toBe(NOW + 45_000);
+    expect(at(session, 45)).toMatchObject({ phase: 'revealed', songWinnerId: 'B' });
+  });
+
+  test('a replaced song starts the bidding again with the same team', () => {
+    const session = doubt(bid(table(), 'ann', 5), 'bob');
+    const skipped = act(session, null, { type: 'skipSong' }, HOST);
+    expect(see(skipped, null)).toMatchObject({ activePlayerId: 'A', bid: null, proving: false });
+    const again = act(bid(table(), 'ann', 5), null, { type: 'skipSong' }, HOST);
+    expect(see(again, null)).toMatchObject({ activePlayerId: 'A', bid: null });
+  });
+
+  test('the host cannot reveal while teams are still bidding', () => {
+    const session = bid(table(), 'ann', 5);
+    expect(see(session, null, HOST).can).toEqual(['skipSong']);
+    expect(see(doubt(session, 'bob'), null, HOST).can).toEqual(['reveal', 'skipSong']);
   });
 });

@@ -22,6 +22,7 @@ export const MODE_NAMES: Record<Mode, string> = {
   whose: 'Whose song?',
   teamTimeline: 'Team Timeline',
   tugOfWar: 'Tug of war',
+  proveIt: 'Prove it',
 };
 
 /** What a score counts. */

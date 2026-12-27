@@ -17,6 +17,7 @@ It was reviewed step by step by a critic before building; the rules below includ
 | Whose song?   | 3 to 12 | Everyone picks favourites beforehand; guess who picked the song. Party only |
 | Team Timeline | 3 to 12 | Two teams with one timeline each; members take turns to decide              |
 | Tug of war    | 2 to 12 | Two teams guess the year; the closest pulls the rope                        |
+| Prove it      | 2 to 12 | Two teams outbid each other on how close they get to the year               |
 
 ## Architecture
 
@@ -90,6 +91,11 @@ currentSong(session): Song                               // for the jukebox only
   enters one year. The closest team pulls one step, or two when that year is exactly right; equally
   close pulls nothing. Four steps ahead wins at once. Otherwise the lead after the last round wins,
   with encores as in Closest year. The rope is the difference between the steps of both teams.
+- **Prove it:** the teams take turns to open the bidding, with at most 10 years. Each bid must be lower
+  than the last. A bid of 0 years, or "Prove it!", ends the bidding, and the team with the last bid
+  names the year. Within its bid, that team scores a point; otherwise, or when the time is up, the
+  other team does. With a time limit there are 15 seconds to answer a bid; who doesn't, doubts it. If
+  nobody opens in time, nobody scores. On one phone it lies in the middle, half of it upside down.
 - **Late joiners** wait in the lobby list and play in the next game.
 - **Rounds:** every action carries its round. Late ones are ignored.
 - **Secrets:** a song's ID, address, title, artist and year are secret until the reveal, also in logs

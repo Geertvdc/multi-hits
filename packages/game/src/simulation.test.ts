@@ -6,6 +6,7 @@ import {
   isTeamMode,
   isTimelineMode,
   LIMITS,
+  MAX_BID,
   MAX_TOKENS,
   peopleIn,
   removePlayer,
@@ -28,6 +29,8 @@ const ALL_ACTIONS: ActionType[] = [
   'guessYear',
   'guessOwner',
   'suggest',
+  'bid',
+  'doubt',
   'reveal',
   'awardBonus',
   'next',
@@ -101,7 +104,10 @@ function playGame(mode: Mode, seed: number): string {
       case 'guessOwner':
         return { type, playerId: pick(view.players).id };
       case 'suggest':
+        if (view.proving) return { type, answer: int(1960, 2020) };
         return { type, answer: view.openSlots.length > 0 ? pick(view.openSlots) : 0 };
+      case 'bid':
+        return { type, years: int(0, (view.bid?.years ?? MAX_BID + 1) - 1) };
       default:
         return { type };
     }
@@ -132,9 +138,9 @@ function playGame(mode: Mode, seed: number): string {
         const code = codeOf(() => act(session, actor, actionOf(type, view), rights));
         check((code === null) === view.can.includes(type), `${type} by ${actor}: ${code}`);
       }
-      const usesSlots = ['place', 'challenge', 'suggest'].some((type) =>
-        view.can.includes(type as ActionType),
-      );
+      const usesSlots =
+        isTimelineMode(mode) &&
+        ['place', 'challenge', 'suggest'].some((type) => view.can.includes(type as ActionType));
       check(view.openSlots.length > 0 === usesSlots, 'open slots');
       // Hosts rarely reveal early or skip, otherwise no game would be played.
       const sensible = view.can.filter(
@@ -176,7 +182,7 @@ function playGame(mode: Mode, seed: number): string {
   throw new Error(`${mode} game ${seed} did not end.`);
 }
 
-test.each(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar'] as const)(
+test.each(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar', 'proveIt'] as const)(
   `${GAMES} random games of %s keep to the rules and end`,
   (mode) => {
     const reasons = new Set(Array.from({ length: GAMES }, (_, seed) => playGame(mode, seed + 1)));

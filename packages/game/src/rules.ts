@@ -5,6 +5,8 @@ import { LIMITS, type Mode, type Settings } from './types';
 export const STARTING_TOKENS = 2;
 /** Tug of war: how far ahead a team must be to pull the rope over the line. */
 export const ROPE_STEPS = 4;
+/** Prove it: the widest bid, in years. */
+export const MAX_BID = 10;
 export const MAX_TOKENS = 5;
 
 /**

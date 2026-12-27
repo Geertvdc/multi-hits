@@ -3,6 +3,7 @@ export { GameError, type GameErrorCode } from './errors';
 export { ENCORE_ROUNDS } from '@multi-hits/catalog';
 export {
   isCorrectSlot,
+  MAX_BID,
   MAX_TOKENS,
   ROPE_STEPS,
   STARTING_TOKENS,
@@ -27,6 +28,7 @@ export {
   isTeamMode,
   isTimelineMode,
   peopleIn,
+  takesTurns,
   TEAM_NAMES,
   winningPeople,
 } from './teams';

@@ -117,6 +117,8 @@ export const session = (change: Partial<SessionView> = {}): SessionView => ({
   openSlots: [],
   placement: null,
   challenges: [],
+  bid: null,
+  proving: false,
   yourAnswer: null,
   song: null,
   results: [],

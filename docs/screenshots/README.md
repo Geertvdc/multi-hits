@@ -81,6 +81,8 @@ One player hosts. The others scan the code or type it in their browser.
 
 ## The lobby
 
+Taken before the games for teams were added. The choice of game now looks as in “Two teams”.
+
 <table>
 <tr>
 <td align="center" valign="top" width="200"><a href="lobby-alone.webp"><img src="lobby-alone.webp" width="200" alt="The host, waiting for others"></a><br>The host, waiting for others</td>
@@ -152,6 +154,52 @@ Everyone picked favourites in secret. Whose is this one? Party only.
 </tr>
 <tr>
 <td align="center" valign="top" width="200"><a href="whose-two-owners.webp"><img src="whose-two-owners.webp" width="200" alt="Picked by two players"></a><br>Picked by two players</td>
+</tr>
+</table>
+
+## Two teams, one phone
+
+Three games for two teams of any size. Teams talk it over and pass the phone, except in Prove it: there it lies in the middle.
+
+<table>
+<tr>
+<td align="center" valign="top" width="200"><a href="setup-teams.webp"><img src="setup-teams.webp" width="200" alt="Making the teams"></a><br>Making the teams</td>
+<td align="center" valign="top" width="200"><a href="one-phone-team-hand-over.webp"><img src="one-phone-team-hand-over.webp" width="200" alt="Team Timeline: pass the phone"></a><br>Team Timeline: pass the phone</td>
+<td align="center" valign="top" width="200"><a href="one-phone-tug-hand-over.webp"><img src="one-phone-tug-hand-over.webp" width="200" alt="Tug of war: the other team guesses"></a><br>Tug of war: the other team guesses</td>
+<td align="center" valign="top" width="200"><a href="one-phone-prove-start.webp"><img src="one-phone-prove-start.webp" width="200" alt="Prove it: before the first song"></a><br>Prove it: before the first song</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="200"><a href="one-phone-prove-open.webp"><img src="one-phone-prove-open.webp" width="200" alt="A-side opens the bidding"></a><br>A-side opens the bidding</td>
+<td align="center" valign="top" width="200"><a href="one-phone-prove-bid.webp"><img src="one-phone-prove-bid.webp" width="200" alt="B-side outbids, or doubts it"></a><br>B-side outbids, or doubts it</td>
+<td align="center" valign="top" width="200"><a href="one-phone-prove-year.webp"><img src="one-phone-prove-year.webp" width="200" alt="A-side has to name the year"></a><br>A-side has to name the year</td>
+<td align="center" valign="top" width="200"><a href="one-phone-prove-answer.webp"><img src="one-phone-prove-answer.webp" width="200" alt="The answer"></a><br>The answer</td>
+</tr>
+</table>
+
+## Two teams, own phones
+
+<table>
+<tr>
+<td align="center" valign="top" width="200"><a href="lobby-teams.webp"><img src="lobby-teams.webp" width="200" alt="The lobby, with teams below"></a><br>The lobby, with teams below</td>
+<td align="center" valign="top" width="200"><a href="team-timeline-question.webp"><img src="team-timeline-question.webp" width="200" alt="Team Timeline: Kim suggests a gap"></a><br>Team Timeline: Kim suggests a gap</td>
+<td align="center" valign="top" width="200"><a href="tug-question.webp"><img src="tug-question.webp" width="200" alt="Tug of war: everyone guesses"></a><br>Tug of war: everyone guesses</td>
+<td align="center" valign="top" width="200"><a href="tug-answer.webp"><img src="tug-answer.webp" width="200" alt="The average counts, and the rope moves"></a><br>The average counts, and the rope moves</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="200"><a href="prove-bid.webp"><img src="prove-bid.webp" width="200" alt="Prove it: Kim suggests a bid"></a><br>Prove it: Kim suggests a bid</td>
+<td align="center" valign="top" width="200"><a href="prove-outbid.webp"><img src="prove-outbid.webp" width="200" alt="The other team"></a><br>The other team</td>
+<td align="center" valign="top" width="200"><a href="prove-year.webp"><img src="prove-year.webp" width="200" alt="Name the year, with help"></a><br>Name the year, with help</td>
+<td align="center" valign="top" width="200"><a href="prove-answer.webp"><img src="prove-answer.webp" width="200" alt="The answer"></a><br>The answer</td>
+</tr>
+</table>
+
+## How to play with teams
+
+<table>
+<tr>
+<td align="center" valign="top" width="200"><a href="help-team.webp"><img src="help-team.webp" width="200" alt="Team Timeline (whole page)"></a><br>Team Timeline (whole page)</td>
+<td align="center" valign="top" width="200"><a href="help-tug.webp"><img src="help-tug.webp" width="200" alt="Tug of war (whole page)"></a><br>Tug of war (whole page)</td>
+<td align="center" valign="top" width="200"><a href="help-prove.webp"><img src="help-prove.webp" width="200" alt="Prove it (whole page)"></a><br>Prove it (whole page)</td>
 </tr>
 </table>
 

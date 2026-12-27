@@ -13,7 +13,9 @@ export function reveal(session: Session): Session {
       ? scoreYear(session)
       : session.settings.mode === 'whose'
         ? scoreWhose(session)
-        : scoreTug(session);
+        : session.settings.mode === 'tugOfWar'
+          ? scoreTug(session)
+          : scoreProof(session);
   // Awards go to people, so a team is remembered as the member who decided for it.
   const personOf = (id: string) => captainOf(session, id);
   const byPerson = <T extends { readonly playerId: string }>(entry: T): T => ({
@@ -143,6 +145,25 @@ function scoreTug(session: Session): Session {
       points: isDraw || off > least ? 0 : off === 0 ? 2 : 1,
     })),
   );
+}
+
+/** The point goes to the team that kept its word, or else to the other. Without a bid to nobody. */
+function scoreProof(session: Session): Session {
+  const { bid, song } = session;
+  if (!bid) return { ...session, discarded: [...session.discarded, song] };
+  const answer = answerOf(session, bid.playerId);
+  const isProven = typeof answer === 'number' && Math.abs(answer - song.year) <= bid.years;
+  const results = session.players.map(({ id }) => {
+    const isProver = id === bid.playerId;
+    return {
+      playerId: id,
+      answer: isProver ? answer : null,
+      correct: isProver && isProven,
+      points: isProver === isProven ? 1 : 0,
+    };
+  });
+  const songWinnerId = results.find(({ points }) => points > 0)!.playerId;
+  return { ...addPoints(session, results), songWinnerId };
 }
 
 /** What each member guessed, for the awards. */

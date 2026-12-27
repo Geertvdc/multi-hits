@@ -5,9 +5,9 @@ import type { Award, AwardId, Mode, RoundResult } from './types';
 export interface RevealedSong {
   readonly turn: number;
   readonly year: number;
-  /** Timeline only. */
+  /** Whose turn it was: on a timeline, or to prove a bid. */
   readonly activePlayerId: string | null;
-  /** Timeline only: who got the song. */
+  /** Who got the song, or the point for it in Prove it. */
   readonly songWinnerId: string | null;
   /** Timeline only. Every bet cost a token. */
   readonly bets: readonly { readonly playerId: string; readonly slot: number }[];
@@ -51,6 +51,12 @@ const RULES: Record<Mode, readonly Rule[]> = {
   teamTimeline: TIMELINE,
   year: YEARS,
   tugOfWar: YEARS,
+  proveIt: [
+    // The other team could not prove it, so the song is won out of turn.
+    { id: 'lieDetector', min: 2, measure: steals },
+    { id: 'onARoll', min: 2, measure: longestStreak },
+    { id: 'bullseye', min: 1, measure: exactYears },
+  ],
   whose: [
     { id: 'mindReader', min: 3, measure: ownersFound },
     { id: 'pokerFace', min: 2, measure: timesFooled },

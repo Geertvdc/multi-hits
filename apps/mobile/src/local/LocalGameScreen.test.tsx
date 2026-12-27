@@ -315,6 +315,31 @@ test('in tug of war the teams guess one after the other, and see the answer toge
   expectNoSecrets();
 });
 
+test('in prove it the phone stays in the middle, and every bid has its own time', async () => {
+  await remember({ mode: 'proveIt', rounds: 5, answerSeconds: 30 });
+  await open();
+  await screen.findByRole('button', { name: 'Start the game' });
+  await press('Start the game');
+  expect(screen.getByText(/Phone\s+in the\s+middle/)).toBeOnTheScreen();
+  await press('We’re ready');
+  expect(await screen.findByRole('button', { name: 'Pause the music' })).toBeOnTheScreen();
+  expectNoSecrets();
+  await press('Open the bidding');
+  await press('Outbid');
+  await press('Prove it!');
+  expect(screen.getByText('B-side said: within 4 years')).toBeOnTheScreen();
+  const { session } = (await loadGame())!;
+  expect(session.deadlineAt).not.toBeNull();
+  expect(session.activePlayerId).toBe('B');
+  await fireEvent.changeText(screen.getByLabelText(/type a year/), String(session.song.year));
+  await press(/^Lock in/);
+  await skipReveal();
+  expect(screen.getByText('Proven!')).toBeOnTheScreen();
+  await press('Next song');
+  // No passing round: the next team opens at once.
+  expect(screen.getByRole('button', { name: 'Open the bidding' })).toBeEnabled();
+});
+
 test('damaged setup data never blocks the game', () => {
   expect(parseSetup('[').players).toEqual([]);
   expect(parseSetup('{"players":[null,{"name":"Bo"},{"name":"bo"},{"name":7}]}').players).toEqual([

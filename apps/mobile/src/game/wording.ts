@@ -155,6 +155,49 @@ export function yearVerdict({ view, sharedDevice, isYou, nameOf }: Game): Verdic
 export const stepsLabel = (count: number): string =>
   count === 0 ? 'no pull' : count === 1 ? '1 step' : `${count} steps`;
 
+/** "Within 3 years" */
+export const bidLabel = (off: number): string =>
+  off === 0 ? 'Exactly right' : `Within ${years(off)}`;
+
+/** Whether the last bid was more than talk. */
+export function proofVerdict({ view, sharedDevice, isYou, nameOf }: Game): Verdict {
+  const { bid, songWinnerId: winner, results } = view;
+  if (!bid || winner === null) {
+    return {
+      headline: 'Nobody?',
+      detail: 'No bid, so no point.',
+      tone: 'bad',
+      celebrate: false,
+    };
+  }
+  const prover = nameOf(bid.playerId);
+  const isYours = isYou(bid.playerId);
+  const celebrate = sharedDevice || isYou(winner);
+  const answer = results.find(({ playerId }) => playerId === bid.playerId)?.answer;
+  const point = `The point goes to ${isYou(winner) ? 'you' : nameOf(winner)}.`;
+  if (typeof answer !== 'number') {
+    return { headline: 'Time’s up!', detail: `No year. ${point}`, tone: 'bad', celebrate };
+  }
+  const off = distanceOf(answer, view.song!.year);
+  if (winner === bid.playerId) {
+    return {
+      headline: 'Proven!',
+      detail:
+        off === 0
+          ? `${isYours ? 'You were' : `${prover} was`} exactly right.`
+          : `${upperFirst(years(off))} off, and ${bid.years} was enough. ${point}`,
+      tone: sharedDevice || isYours ? 'good' : 'bad',
+      celebrate,
+    };
+  }
+  return {
+    headline: 'Busted!',
+    detail: `${years(off)} off, but ${isYours ? 'you' : prover} said ${bidLabel(bid.years).toLowerCase()}. ${point}`,
+    tone: isYours ? 'bad' : 'good',
+    celebrate,
+  };
+}
+
 /** Who pulled the rope, and why. */
 export function tugVerdict({ view, sharedDevice, isYou, nameOf }: Game): Verdict {
   const { year } = view.song!;
@@ -219,7 +262,9 @@ export const verdictOf = (game: Game): Verdict =>
       ? yearVerdict(game)
       : game.view.settings.mode === 'tugOfWar'
         ? tugVerdict(game)
-        : whoseVerdict(game);
+        : game.view.settings.mode === 'proveIt'
+          ? proofVerdict(game)
+          : whoseVerdict(game);
 
 /** Why the game is over, in one sentence. */
 export function endLabel({ view }: Game): string {
@@ -270,6 +315,12 @@ export function announcement(game: Game, showsResults: boolean): string {
   if (view.settings.mode === 'year' || view.settings.mode === 'tugOfWar')
     return `${round}. Which year is this song from?`;
   if (view.settings.mode === 'whose') return `${round}. Whose song is this?`;
+  if (view.settings.mode === 'proveIt' && active) {
+    const { bid, proving } = view;
+    if (!bid) return `${round}. ${whose(active.id)} turn to open the bidding.`;
+    const last = `${isYou(bid.playerId) ? 'You say' : `${nameOf(bid.playerId)} says`} ${bidLabel(bid.years).toLowerCase()}.`;
+    return proving ? `${last} Prove it!` : `${last} ${whose(active.id)} turn.`;
+  }
   if (!active) return round;
   if (view.phase === 'answering') {
     const decider = deciderOf(active.id);

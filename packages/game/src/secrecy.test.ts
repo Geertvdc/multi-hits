@@ -54,6 +54,10 @@ function statesBeforeReveal(mode: Mode): Session[] {
         ? act(timed, 'cas', { type: 'suggest', answer: 1 })
         : act(placed, 'bob', { type: 'pass' }),
     );
+  } else if (mode === 'proveIt') {
+    const bid = act(timed, 'ann', { type: 'bid', years: 5 });
+    const doubted = act(bid, 'bob', { type: 'doubt' });
+    states.push(bid, doubted, act(doubted, 'cas', { type: 'suggest', answer: 1950 }));
   } else {
     const guess = { ann: 1950, bob: 1951, cas: 1952 };
     let session = timed;
@@ -71,7 +75,7 @@ function statesBeforeReveal(mode: Mode): Session[] {
   return states;
 }
 
-test.each(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar'] as const)(
+test.each(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar', 'proveIt'] as const)(
   '%s: no view gives the song away',
   (mode) => {
     const states = statesBeforeReveal(mode);
@@ -97,7 +101,7 @@ test.each(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar'] as const)(
   },
 );
 
-test.each(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar'] as const)(
+test.each(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar', 'proveIt'] as const)(
   '%s: what is kept for the awards stays inside until the game is over',
   (mode) => {
     for (const session of statesBeforeReveal(mode)) {

@@ -1,7 +1,7 @@
 import type { Song } from '@multi-hits/catalog';
 
 import type { RevealedSong } from './awards';
-import { everyoneAnswers, isTimelineMode, membersToAnswer } from './teams';
+import { everyoneAnswers, isTimelineMode, membersToAnswer, takesTurns } from './teams';
 import type { EndReason, RoundResult, SessionView, Settings, TeamId } from './types';
 
 /** After this long, an offline player counts as having passed. */
@@ -62,6 +62,9 @@ export interface Session {
   readonly passed: readonly string[];
   /** Every mode without a timeline. In Tug of war these are from members, not teams. */
   readonly answers: readonly { readonly playerId: string; readonly answer: number | string }[];
+  /** Prove it only, as in `SessionView`. */
+  readonly bid: { readonly playerId: string; readonly years: number } | null;
+  readonly proving: boolean;
   /** Teams only: what members would answer, for their own team. */
   readonly suggestions: readonly { readonly playerId: string; readonly answer: number | null }[];
   readonly results: readonly RoundResult[];
@@ -83,6 +86,8 @@ export const EMPTY_ROUND = {
   challenges: [],
   passed: [],
   answers: [],
+  bid: null,
+  proving: false,
   suggestions: [],
   results: [],
   songWinnerId: null,
@@ -141,7 +146,6 @@ export function canAnswer(session: Session, player: SessionPlayer): boolean {
   if (session.phase === 'challenging') return canChallenge(session, player);
   if (session.phase === 'revealed') return false;
   if (everyoneAnswers(session.settings.mode)) return membersToAnswer(session, player.id).length > 0;
-  return isTimelineMode(session.settings.mode)
-    ? player.id === session.activePlayerId
-    : !session.answers.some(({ playerId }) => playerId === player.id);
+  if (takesTurns(session.settings.mode) && player.id !== session.activePlayerId) return false;
+  return !session.answers.some(({ playerId }) => playerId === player.id);
 }
