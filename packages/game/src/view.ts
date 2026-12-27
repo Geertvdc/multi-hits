@@ -1,3 +1,4 @@
+import { awardsFor } from './awards';
 import { allowedActions } from './permissions';
 import { settle } from './session';
 import {
@@ -57,6 +58,17 @@ export function viewFor(
     serverNow: context.now,
     winnerIds: session.winnerIds,
     endReason: session.endReason,
+    awards: isOver(session)
+      ? awardsFor(
+          session.settings.mode,
+          session.players.map((player) => ({
+            id: player.id,
+            score: scoreOf(session, player),
+            isWinner: session.winnerIds.includes(player.id),
+          })),
+          session.history,
+        )
+      : [],
   };
 }
 

@@ -99,8 +99,11 @@ describe('a party', () => {
 
       const everyone = [host, ...others.slice(0, 2), returned];
       await Promise.all(everyone.map((client) => client.until(isOver)));
-      expect(returned.room.session!.winnerIds.length).toBeGreaterThan(0);
-      await host.until(({ playback }) => playback.at(-1)?.command === 'stop');
+      const { winnerIds } = returned.room.session!;
+      expect(winnerIds.length).toBeGreaterThan(0);
+      for (const { id, wins } of returned.room.players) {
+        expect(wins).toBe(winnerIds.includes(id) ? 1 : 0);
+      }
 
       const plays = host.playback.filter(({ command }) => command === 'play');
       const uris = new Map(plays.map(({ round, uri }) => [round, uri!]));
@@ -116,6 +119,7 @@ describe('a party', () => {
 
       host.send({ type: 'playAgain' });
       await returned.until(({ room }) => room.session === null);
+      await host.until(({ playback }) => playback.at(-1)?.command === 'stop');
     },
   );
 

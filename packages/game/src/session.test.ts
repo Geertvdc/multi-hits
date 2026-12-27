@@ -512,6 +512,17 @@ describe('deadlines', () => {
     });
   });
 
+  test('a placement counts until the very last moment', () => {
+    const session = startTimer(timeline({ answerSeconds: 30 }), NOW);
+    const place = (now: number) => act(session, 'ann', { type: 'place', slot: 1 }, { now });
+    expect(see(place(NOW + 29_999), null, { now: NOW + 29_999 })).toMatchObject({
+      phase: 'challenging',
+      placement: 1,
+      deadlineAt: NOW + 29_999 + 15_000,
+    });
+    expect(codeOf(() => place(NOW + 30_000))).toBe('wrongPhase');
+  });
+
   test('a missed placement skips the turn', () => {
     const session = tick(startTimer(timeline({ answerSeconds: 60 }), NOW), NOW + 60_000);
     expect(see(session, 'bob')).toMatchObject({

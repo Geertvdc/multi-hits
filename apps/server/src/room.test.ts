@@ -158,6 +158,26 @@ describe('Room', () => {
     expect(room.rejoin('wrong', new Device(), now)).toBeNull();
   });
 
+  it('suggests a length for the number of players until the host chooses one', () => {
+    const length = () => [ann.room.settings.songsToWin, ann.room.settings.rounds];
+    const ann = enter('Ann');
+    expect(length()).toEqual([10, 10]);
+    enter('Bo');
+    const cy = enter('Cy');
+    expect(length()).toEqual([8, 10]);
+    // Another setting is not a choice of length.
+    const change = { ...ann.room.settings, answerSeconds: 30 as const };
+    say(ann, { type: 'updateSettings', settings: change });
+    enter('Di');
+    expect(length()).toEqual([6, 10]);
+    say(cy, { type: 'leave' });
+    expect(length()).toEqual([8, 10]);
+
+    say(ann, { type: 'updateSettings', settings: { ...ann.room.settings, songsToWin: 4 } });
+    enter('Ed');
+    expect(length()).toEqual([4, 10]);
+  });
+
   describe('during a game', () => {
     let ann: Device;
     let bo: Device;
@@ -273,6 +293,59 @@ describe('Room', () => {
       say(ann, { type: 'kick', playerId: cy.id });
       expect(ann.room.session!.endReason).toBe('tooFewPlayers');
       expect(ann.playback.at(-1)).toMatchObject({ command: 'stop' });
+    });
+
+    /** Everyone guesses the same, except Bo when `boMisses`. */
+    const playToEnd = (boMisses = false) => {
+      while (ann.room.session!.endReason === null) {
+        for (const device of [ann, bo, cy]) {
+          const year = device === bo && boMisses ? 1900 : 1980;
+          const { round } = device.room.session!;
+          say(device, { type: 'action', round, action: { type: 'guessYear', year } });
+        }
+        if (ann.room.session!.endReason === null) next();
+      }
+    };
+    const wins = (device = ann) => device.room.players.map((player) => player.wins);
+
+    it('lets the music play on after the last reveal, until the lobby', () => {
+      playToEnd();
+      wait(1000);
+      expect(ann.playback.at(-1)).toMatchObject({ command: 'play' });
+      say(ann, { type: 'playAgain' });
+      expect(ann.playback.at(-1)).toMatchObject({ command: 'stop' });
+    });
+
+    it('counts a win once for every winner, and keeps it while someone stays', () => {
+      expect(wins()).toEqual([0, 0, 0]);
+      playToEnd(true);
+      expect(wins()).toEqual([1, 0, 1]);
+      wait(1000);
+      drop(cy);
+      wait(OFFLINE);
+      cy = back(cy);
+      expect(wins(cy)).toEqual([1, 0, 1]);
+
+      say(ann, { type: 'playAgain' });
+      expect(wins()).toEqual([1, 0, 1]);
+      say(ann, { type: 'start' });
+      expect(wins()).toEqual([1, 0, 1]);
+      playToEnd();
+      expect(wins()).toEqual([2, 1, 2]);
+
+      say(cy, { type: 'leave' });
+      enter('Cy');
+      expect(wins()).toEqual([2, 1, 0]);
+    });
+
+    it('gives nobody a win for a game that was stopped or lost its players', () => {
+      say(ann, { type: 'playAgain' });
+      expect(wins()).toEqual([0, 0, 0]);
+      say(ann, { type: 'start' });
+      say(bo, { type: 'leave' });
+      say(cy, { type: 'leave' });
+      expect(ann.room.session!.winnerIds).toEqual([ann.id]);
+      expect(wins()).toEqual([0]);
     });
   });
 });

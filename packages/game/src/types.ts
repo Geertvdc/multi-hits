@@ -62,12 +62,35 @@ export interface RoundResult {
 
 export type EndReason = 'target' | 'rounds' | 'songsOut' | 'tooFewPlayers';
 
+export type AwardId =
+  // Timeline
+  | 'pickpocket'
+  | 'onARoll'
+  | 'highRoller'
+  // Closest year
+  | 'bullseye'
+  | 'timeTraveller'
+  | 'stuckInThePast'
+  // Whose song
+  | 'mindReader'
+  | 'pokerFace';
+
+export interface Award {
+  readonly id: AwardId;
+  readonly playerId: string;
+  /** What it was won with, such as the number of steals or the years off. */
+  readonly value: number;
+}
+
 /** Everything one viewer may know. Holds nothing about the song until it is revealed. */
 export interface SessionView {
   readonly settings: Settings;
   /** Goes up with every new song, also when a song is replaced. Use it to recognise late messages. */
   readonly round: number;
-  /** The round to show to people. A replaced song keeps its number, so it fits `settings.rounds`. */
+  /**
+   * The round to show to people. A replaced song keeps its number, so it fits `settings.rounds`.
+   * Higher than `settings.rounds` means an encore, in Closest year and Whose song.
+   */
   readonly turn: number;
   readonly songsLeft: number;
   readonly phase: 'answering' | 'challenging' | 'revealed';
@@ -97,6 +120,8 @@ export interface SessionView {
   /** Not empty means the game is over. Several winners means a draw. */
   readonly winnerIds: readonly string[];
   readonly endReason: EndReason | null;
+  /** At most three, for different players. Empty until the game is over. */
+  readonly awards: readonly Award[];
 }
 
 export const LIMITS = {

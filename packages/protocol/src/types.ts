@@ -66,6 +66,8 @@ export interface RoomPlayer {
   readonly favouriteCount: number;
   /** Joined during a game and plays from the next one. */
   readonly waiting: boolean;
+  /** Games won in this room. In a draw every winner gets one. */
+  readonly wins: number;
 }
 
 export type StartProblem =

@@ -11,12 +11,14 @@ const MAX_RUN = 2;
 const ORDER_ATTEMPTS = 50;
 
 /**
- * At most `rounds` favourites, spread evenly over the players who picked them.
+ * At most `rounds` favourites, spread evenly over the players who picked them, and after those at
+ * most `extra` more for an encore.
  * @param favourites The favourite songs of each player.
  */
 export function favouritesOrder(
   favourites: readonly (readonly Song[])[],
   rounds: number,
+  extra: number,
   random: Random,
 ): Song[] {
   const owned = new Map<string, { song: Song; owners: number[] }>();
@@ -27,13 +29,16 @@ export function favouritesOrder(
       else owned.set(song.id, { song, owners: [player] });
     }
   });
-  const chosen = choose([...owned.values()], favourites.length, rounds, random);
+  const chosen = choose([...owned.values()], favourites.length, rounds + extra, random);
 
   let best = chosen;
   let fewest = Infinity;
   for (let attempt = 0; attempt < ORDER_ATTEMPTS && fewest > 0; attempt++) {
-    const { order, tooLong } = arrange(chosen, random);
-    if (tooLong < fewest) [best, fewest] = [order, tooLong];
+    // Apart, so that the normal rounds are fair without an encore.
+    const normal = arrange(chosen.slice(0, rounds), [], random);
+    const encore = arrange(chosen.slice(rounds), normal.order, random);
+    const tooLong = normal.tooLong + encore.tooLong;
+    if (tooLong < fewest) [best, fewest] = [[...normal.order, ...encore.order], tooLong];
   }
   return best.map(({ song }) => song);
 }
@@ -72,9 +77,10 @@ function choose(
   return chosen;
 }
 
-/** Tries to have no more than two songs in a row from the same player. */
+/** Tries to have no more than two songs in a row from the same player, counting `earlier` songs. */
 function arrange(
   chosen: readonly OwnedSong[],
+  earlier: readonly OwnedSong[],
   random: Random,
 ): { order: OwnedSong[]; tooLong: number } {
   const left = shuffle(chosen, random);
@@ -82,7 +88,7 @@ function arrange(
   let tooLong = 0;
 
   while (left.length > 0) {
-    const recent = order.slice(-MAX_RUN);
+    const recent = [...earlier, ...order].slice(-MAX_RUN);
     const isBlocked = (owner: number) =>
       recent.length === MAX_RUN && recent.every(({ owners }) => owners.includes(owner));
     // This player has so many songs left that one has to come now.

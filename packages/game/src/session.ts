@@ -2,7 +2,7 @@ import type { Song } from '@multi-hits/catalog';
 
 import { GameError } from './errors';
 import { allowedActions, refusal } from './permissions';
-import { finish, reveal } from './reveal';
+import { endReason, finish, reveal } from './reveal';
 import { MAX_TOKENS, STARTING_TOKENS } from './rules';
 import {
   canAnswer,
@@ -75,6 +75,7 @@ export function createSession({ settings, seats, songs, now }: NewSessionOptions
       activePlayerId: isTimeline ? players[0]!.id : null,
       winnerIds: [],
       endReason: null,
+      history: [],
     },
     now,
   );
@@ -131,6 +132,9 @@ function perform(session: Session, actorId: string | null, action: Action, now: 
         ...session,
         players: changeTokens(session.players, [session.activePlayerId!], 1),
         bonusAwarded: true,
+        history: session.history.map((song, index, { length }) =>
+          index === length - 1 ? { ...song, bonusAwarded: true } : song,
+        ),
       };
     case 'next':
       return drawSong({ ...session, turn: session.turn + 1, activePlayerId: upNext(session, now) });
@@ -203,7 +207,9 @@ function withoutPlayer(before: Session, index: number, now: number): Session {
     return finish(session, 'tooFewPlayers');
   }
   if (session.phase === 'revealed') {
-    return session.deck.length === 0 ? finish(session, 'songsOut') : session;
+    // Their leaving can break the tie that asked for an encore, or take the last songs along.
+    const reason = endReason(session);
+    return reason ? finish(session, reason) : session;
   }
   if (wasActive) return replaceSong({ ...session, activePlayerId: upNext(session, now) });
   return isPlayable(session.song) ? session : replaceSong(session);

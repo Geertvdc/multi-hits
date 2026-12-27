@@ -19,7 +19,13 @@ export interface Game {
   remove(playerId: string, now: number): void;
   /** Call when the music of this round starts. */
   startTimer(now: number): void;
-  progress(): { readonly round: number; readonly isOver: boolean };
+  progress(): {
+    readonly round: number;
+    readonly isOver: boolean;
+    readonly isRevealed: boolean;
+    /** Who gets a win. Empty while playing, and when too few players were left to finish. */
+    readonly winnerIds: readonly string[];
+  };
   view(viewerId: string, context: Viewpoint): SessionView;
   /** Secret. Only for the jukebox. */
   song(): Pick<Song, 'id' | 'uri'>;
@@ -29,6 +35,11 @@ export interface GameLibrary {
   isSong(songId: string): boolean;
   countSongs(settings: Settings): number;
   neededSongs(settings: Settings, playerCount: number): number;
+  /** The length to use until the host chooses one. */
+  suggestedLength(
+    mode: Settings['mode'],
+    playerCount: number,
+  ): Pick<Settings, 'songsToWin' | 'rounds'>;
   start(settings: Settings, seats: readonly PlayerSeat[], now: number): Game;
 }
 

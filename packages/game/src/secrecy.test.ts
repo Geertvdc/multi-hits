@@ -85,6 +85,28 @@ test.each(['timeline', 'year', 'whose'] as const)('%s: no view gives the song aw
   expect(JSON.stringify(see(revealed, null))).toContain('SENTINEL_TITLE');
 });
 
+test.each(['timeline', 'year', 'whose'] as const)(
+  '%s: what is kept for the awards stays inside until the game is over',
+  (mode) => {
+    for (const session of statesBeforeReveal(mode)) {
+      expect(session.history).toEqual([]);
+      expect(see(session, 'ann').awards).toEqual([]);
+    }
+
+    let session = tick(startTimer(begin(mode), NOW), NOW + 30_000);
+    expect(session.history).toMatchObject([{ turn: 1, year: SENTINEL.year }]);
+    expect(see(session, 'ann').awards).toEqual([]);
+    session = act(session, null, { type: 'next' }, { isHost: true });
+    for (const viewer of ['ann', null]) {
+      const view = see(session, viewer);
+      expect(view).not.toHaveProperty('history');
+      expect(view.awards).toEqual([]);
+      // The previous song, which is only in the history now.
+      expect(JSON.stringify(view)).not.toContain(String(SENTINEL.year));
+    }
+  },
+);
+
 test('errors do not give the song away', () => {
   const session = begin('year');
   expect(() => act(session, 'ann', { type: 'guessYear', year: -1 })).toThrow(

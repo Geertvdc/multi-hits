@@ -1,5 +1,6 @@
 import type { Song } from '@multi-hits/catalog';
 
+import type { RevealedSong } from './awards';
 import type { EndReason, RoundResult, SessionView, Settings } from './types';
 
 /** After this long, an offline player counts as having passed. */
@@ -49,6 +50,8 @@ export interface Session {
   readonly deadlineAt: number | null;
   readonly winnerIds: readonly string[];
   readonly endReason: EndReason | null;
+  /** Every revealed song so far, for the awards. */
+  readonly history: readonly RevealedSong[];
 }
 
 /** The part of a session that starts afresh with every song. */

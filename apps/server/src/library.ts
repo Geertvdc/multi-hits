@@ -15,6 +15,7 @@ import {
   removePlayer,
   setOnline,
   startTimer,
+  suggestedLength,
   tick,
   viewFor,
   type Session,
@@ -36,6 +37,7 @@ export function createLibrary(
     // Whose song plays favourites only, whatever the filters say.
     neededSongs: (settings, playerCount) =>
       settings.mode === 'whose' ? 0 : neededSongs(settings, playerCount),
+    suggestedLength,
     start: (settings, seats, now) => {
       const deck = buildDeck({ settings, seats, random, songs });
       return toGame(createSession({ settings, seats, songs: deck, now, random }));
@@ -69,12 +71,17 @@ function toGame(initial: Session): Game {
       session = startTimer(session, now);
     },
     progress() {
-      const { round, endReason } = viewFor(session, null, {
+      const { round, phase, endReason, winnerIds } = viewFor(session, null, {
         now: 0,
         isHost: false,
         sharedDevice: false,
       });
-      return { round, isOver: endReason !== null };
+      return {
+        round,
+        isOver: endReason !== null,
+        isRevealed: phase === 'revealed',
+        winnerIds: endReason === 'tooFewPlayers' ? [] : winnerIds,
+      };
     },
     view: (viewerId, context) => viewFor(session, viewerId, { ...context, sharedDevice: false }),
     song: () => currentSong(session),

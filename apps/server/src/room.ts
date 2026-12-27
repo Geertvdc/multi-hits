@@ -44,6 +44,7 @@ interface Player {
   online: boolean;
   favourites: readonly string[];
   waiting: boolean;
+  wins: number;
 }
 
 type Playback = Extract<ServerMessage, { type: 'playback' }>;
@@ -60,7 +61,11 @@ export class Room {
   private players: Player[] = [];
   private hostId = '';
   private settings: Settings = DEFAULT_SETTINGS;
+  /** Whether the host chose a length. Until then it follows the number of players. */
+  private ownLength = false;
   private game: Game | null = null;
+  /** Whether the wins of the current game have been handed out. */
+  private winsCounted = false;
 
   private jukeboxId: string | null = null;
   private jukebox: RoomView['jukebox'] = { status: 'idle', problem: null };
@@ -112,6 +117,7 @@ export class Room {
       online: true,
       favourites: [],
       waiting: this.game !== null,
+      wins: 0,
     };
     this.players.push(player);
     this.activeAt = now;
@@ -183,6 +189,9 @@ export class Room {
       case 'updateSettings':
         this.requireHost(player);
         if (this.game) throw new RoomError('notAllowed');
+        this.ownLength ||=
+          message.settings.songsToWin !== this.settings.songsToWin ||
+          message.settings.rounds !== this.settings.rounds;
         this.settings = message.settings;
         break;
       case 'setFavourites':
@@ -251,6 +260,7 @@ export class Room {
         canPlayMusic: player.canPlayMusic,
         favouriteCount: player.favourites.length,
         waiting: player.waiting,
+        wins: player.wins,
       })),
       settings: this.settings,
       matchingSongs: this.matchingSongs(),
@@ -290,6 +300,7 @@ export class Room {
       seated.map(({ id, name, favourites }) => ({ id, name, favourites })),
       now,
     );
+    this.winsCounted = false;
     // Whoever is offline now plays again from the next game.
     for (const player of this.players) player.waiting = !player.online;
   }
@@ -409,11 +420,14 @@ export class Room {
     if (this.jukebox.status !== 'failed') this.jukebox = { status: 'idle', problem: null };
   }
 
-  /** Starts the music of a new round, and stops it when the game is over. */
+  /**
+   * Starts the music of a new round. The last song plays on after its reveal, until the lobby. When
+   * the game ends before the reveal, the music stops.
+   */
   private syncMusic(now: number): void {
     if (!this.game) return;
-    const { round, isOver } = this.game.progress();
-    if (isOver) {
+    const { round, isOver, isRevealed } = this.game.progress();
+    if (isOver && !isRevealed) {
       this.stopMusic();
       return;
     }
@@ -429,12 +443,33 @@ export class Room {
     }
   }
 
-  /** Brings host and music in line with what happened, and tells everyone. */
+  private followSuggestedLength(): void {
+    if (this.game || this.ownLength) return;
+    const seated = this.players.filter(({ online }) => online);
+    const length = this.options.library.suggestedLength(this.settings.mode, seated.length);
+    const { songsToWin, rounds } = this.settings;
+    if (length.songsToWin === songsToWin && length.rounds === rounds) return;
+    this.settings = { ...this.settings, ...length };
+  }
+
+  private countWins(): void {
+    if (!this.game || this.winsCounted) return;
+    const { isOver, winnerIds } = this.game.progress();
+    if (!isOver) return;
+    this.winsCounted = true;
+    for (const player of this.players) if (winnerIds.includes(player.id)) player.wins += 1;
+  }
+
+  /** Brings host, length, wins and music in line with what happened, and tells everyone. */
   private update(now: number, beforeSending?: () => void): void {
     if (!this.find(this.hostId)?.online) {
       const next = this.players.find(({ online }) => online);
       this.hostId = (next ?? this.find(this.hostId) ?? this.players[0])?.id ?? '';
     }
+    // Views look at the clock themselves. This way a deadline that just passed counts here as well.
+    this.game?.tick(now);
+    this.followSuggestedLength();
+    this.countWins();
     this.syncMusic(now);
     beforeSending?.();
 

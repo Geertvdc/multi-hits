@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 
 import {
+  ENCORE_ROUNDS,
   LIMITS,
   MAX_TOKENS,
   removePlayer,
@@ -141,7 +142,12 @@ function playGame(mode: Mode, seed: number): string {
       );
     }
     const view = see(session, null, { now });
-    check(mode === 'timeline' || view.turn <= view.settings.rounds, 'too many rounds');
+    const mostRounds = view.settings.rounds + ENCORE_ROUNDS;
+    check(mode === 'timeline' || view.turn <= mostRounds, 'too many rounds');
+    check(session.history.length <= view.turn, 'too much history');
+    const honoured = new Set(view.awards.map(({ playerId }) => playerId));
+    check(honoured.size === view.awards.length && honoured.size <= 3, 'awards not shared out');
+    check(view.awards.length === 0 || view.endReason !== null, 'awards before the end');
     check((view.song !== null) === (view.phase === 'revealed'), 'song shown at the wrong time');
     check(view.winnerIds.length > 0 === (view.endReason !== null), 'winners without an end');
     if (session.endReason) {

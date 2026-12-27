@@ -47,13 +47,26 @@ currentSong(session): Song                               // for the jukebox only
 ## Rules that were settled up front
 
 - **Revealing:** possible once every online player who can still answer or challenge has done so, or
-  the deadline has passed. The host can always reveal, so nobody can block the game.
+  the deadline has passed. The host can reveal earlier, so nobody can block the game. Only while the
+  active player is still placing in Timeline there is nothing to reveal: then the host can skip the
+  song or remove the player.
 - **Timeline:** when nobody can challenge, the challenge phase is skipped and the song is revealed.
   The bonus for artist and title is given by another player, or by the shared phone.
 - **Closest year:** exact 5 points, 1 year off 3, up to 3 years 2, up to 5 years 1.
 - **Whose song:** every player answers, also the owner, so nothing leaks. Any owner is a correct
   answer, worth 2. Owners score nothing for their own guess, and 2 when some but not all of the
   others guess right. Songs are spread evenly over the players.
+- **Encore:** in Closest year and Whose song, a shared lead after the last round adds a round for
+  everyone, at most three times. The highest total wins. Still equal, or no songs left, is a draw.
+  When a leaver breaks the tie after a reveal, the game ends there.
+- **Awards:** at the end up to three, at most one per player, and none before three revealed songs.
+  An award only goes to someone with the best result for it. On a tie, players who did not win go
+  first, then the lower score, then seat order. Thresholds are in `packages/game/src/awards.ts`.
+- **Wins:** the room counts the games each player won, until they leave. In a draw every winner gets
+  one. A stopped game, or one that ends with too few players, counts for nobody.
+- **Length:** follows the number of players in the lobby until the host changes it. Timeline needs
+  one and a half times the songs to win, as nobody places some of them right.
+- **Music:** the last song plays on after its reveal, until the lobby.
 - **Leaving:** if the active player leaves, the song is replaced and the next player is up. Below the
   minimum number of players the game ends with the current leaders. Offline players count as having
   passed after 30 seconds.

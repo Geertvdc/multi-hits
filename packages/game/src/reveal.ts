@@ -1,3 +1,5 @@
+import { ENCORE_ROUNDS } from '@multi-hits/catalog';
+
 import { insertByYear, isCorrectSlot, yearPoints } from './rules';
 import { findPlayer, ownersOf, scoreOf, type Session } from './state';
 import type { EndReason, RoundResult } from './types';
@@ -10,29 +12,50 @@ export function reveal(session: Session): Session {
       : session.settings.mode === 'year'
         ? scoreYear(session)
         : scoreWhose(session);
-  const revealed: Session = { ...scored, phase: 'revealed', deadlineAt: null };
+  const revealed: Session = {
+    ...scored,
+    phase: 'revealed',
+    deadlineAt: null,
+    history: [
+      ...scored.history,
+      {
+        turn: scored.turn,
+        year: scored.song.year,
+        activePlayerId: scored.activePlayerId,
+        songWinnerId: scored.songWinnerId,
+        bets: scored.challenges,
+        ownerIds: scored.ownerIds,
+        results: scored.results,
+        bonusAwarded: false,
+      },
+    ],
+  };
   const reason = endReason(revealed);
   return reason ? finish(revealed, reason) : revealed;
 }
 
 /** Ends the game. Whoever leads now wins; an equal score is a draw. */
 export function finish(session: Session, reason: EndReason): Session {
-  const scores = session.players.map((player) => scoreOf(session, player));
-  const best = Math.max(...scores);
-  return {
-    ...session,
-    deadlineAt: null,
-    endReason: reason,
-    winnerIds: session.players.filter((_, index) => scores[index] === best).map(({ id }) => id),
-  };
+  return { ...session, deadlineAt: null, endReason: reason, winnerIds: leaderIds(session) };
 }
 
-function endReason(session: Session): EndReason | null {
+function leaderIds(session: Session): string[] {
+  const scores = session.players.map((player) => scoreOf(session, player));
+  const best = Math.max(...scores);
+  return session.players.filter((_, index) => scores[index] === best).map(({ id }) => id);
+}
+
+/** Why the game is over after this reveal, or null when another song follows. */
+export function endReason(session: Session): EndReason | null {
   const { mode, songsToWin, rounds } = session.settings;
   if (mode === 'timeline') {
     if (session.players.some(({ timeline }) => timeline.length >= songsToWin)) return 'target';
   } else if (session.turn >= rounds) {
-    return 'rounds';
+    const hasEncore =
+      session.turn < rounds + ENCORE_ROUNDS &&
+      session.deck.length > 0 &&
+      leaderIds(session).length > 1;
+    return hasEncore ? null : 'rounds';
   }
   return session.deck.length === 0 ? 'songsOut' : null;
 }

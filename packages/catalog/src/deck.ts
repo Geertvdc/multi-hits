@@ -26,11 +26,17 @@ export interface DeckOptions {
   readonly songs?: readonly Song[];
 }
 
-/** How many songs a game needs to be able to finish. Whose song may end earlier. */
+/** Extra rounds at most, in Closest year and Whose song, while the lead is shared. */
+export const ENCORE_ROUNDS = 3;
+
+/** Timeline: for every song that is won, half a song that nobody places right. */
+const SONGS_PER_WIN = 1.5;
+
+/** How many songs a game needs to start. Whose song may end earlier; an encore needs more. */
 export const neededSongs = (
   { mode, songsToWin, rounds }: Pick<DeckSettings, 'mode' | 'songsToWin' | 'rounds'>,
   playerCount: number,
-): number => (mode === 'timeline' ? playerCount * songsToWin : rounds);
+): number => (mode === 'timeline' ? Math.ceil(playerCount * songsToWin * SONGS_PER_WIN) : rounds);
 
 /** The songs for one game, in the order they are played. */
 export function buildDeck({ settings, seats, random, songs = allSongs }: DeckOptions): Song[] {
@@ -38,7 +44,8 @@ export function buildDeck({ settings, seats, random, songs = allSongs }: DeckOpt
   const favourites = seats.map((seat) =>
     (seat.favourites ?? []).flatMap((id) => byId.get(id) ?? []),
   );
-  if (settings.mode === 'whose') return favouritesOrder(favourites, settings.rounds, random);
+  if (settings.mode === 'whose')
+    return favouritesOrder(favourites, settings.rounds, ENCORE_ROUNDS, random);
 
   const matching = filterSongs(settings, songs);
   return settings.mix === 'taste'

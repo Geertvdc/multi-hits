@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import { buildDeck, type DeckSeat, type DeckSettings, neededSongs } from './deck';
+import { buildDeck, type DeckSeat, type DeckSettings, ENCORE_ROUNDS, neededSongs } from './deck';
 import { idsOf, longestRun, makeSong, makeSongs, seeded, SEEDS } from './fixtures';
-import { decadeOf, type Song } from './songs';
+import { countSongs, decadeOf, GENRES, type Song } from './songs';
 
 const settings: DeckSettings = {
   mode: 'timeline',
@@ -15,9 +15,20 @@ const settings: DeckSettings = {
 const sameDecade = (a: Song, b: Song) => decadeOf(a.year) === decadeOf(b.year);
 
 test('needed songs depend on the mode', () => {
-  expect(neededSongs({ ...settings, mode: 'timeline' }, 4)).toBe(28);
+  expect(neededSongs({ ...settings, mode: 'timeline' }, 4)).toBe(42);
+  expect(neededSongs({ ...settings, mode: 'timeline', songsToWin: 5 }, 3)).toBe(23);
   expect(neededSongs({ ...settings, mode: 'year' }, 4)).toBe(10);
   expect(neededSongs({ ...settings, mode: 'whose' }, 4)).toBe(10);
+});
+
+test('the real list is large enough for every length, and for every genre at a usual length', () => {
+  const longest = { ...settings, songsToWin: 15, rounds: 20 };
+  expect(neededSongs(longest, 6)).toBeLessThanOrEqual(countSongs({}));
+  expect(neededSongs({ ...longest, mode: 'year' }, 12)).toBeLessThanOrEqual(countSongs({}));
+  for (const genre of GENRES) {
+    const usual = neededSongs({ ...settings, songsToWin: 5 }, 6);
+    expect(countSongs({ genres: [genre] }), genre).toBeGreaterThanOrEqual(usual);
+  }
 });
 
 describe('catalogue', () => {
@@ -128,8 +139,11 @@ describe('whose', () => {
   test.each(SEEDS)('spreads songs evenly and ignores the filter (seed %i)', (seed) => {
     const favourites = [own('a', 10), own('b', 5), own('c', 3)];
     const deck = build(favourites, 9, seed);
-    expect(new Set(deck).size).toBe(9);
-    for (const ids of favourites) expect(deck.filter((id) => ids.includes(id))).toHaveLength(3);
+    // The songs for an encore come on top, and leave the normal rounds even.
+    expect(new Set(deck).size).toBe(9 + ENCORE_ROUNDS);
+    for (const ids of favourites) {
+      expect(deck.slice(0, 9).filter((id) => ids.includes(id))).toHaveLength(3);
+    }
     expect(longest(deck, favourites)).toBeLessThanOrEqual(2);
   });
 

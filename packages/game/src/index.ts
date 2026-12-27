@@ -1,6 +1,7 @@
 /** Rules for all modes. Pure functions: every change returns a new session. */
 export { GameError, type GameErrorCode } from './errors';
-export { isCorrectSlot, MAX_TOKENS, STARTING_TOKENS, yearPoints } from './rules';
+export { ENCORE_ROUNDS } from '@multi-hits/catalog';
+export { isCorrectSlot, MAX_TOKENS, STARTING_TOKENS, suggestedLength, yearPoints } from './rules';
 export {
   applyAction,
   createSession,

@@ -1,7 +1,24 @@
 /** Rules that need no session: where songs belong and what answers are worth. */
+import { LIMITS, type Mode, type Settings } from './types';
 
 export const STARTING_TOKENS = 2;
 export const MAX_TOKENS = 5;
+
+/**
+ * A length that takes about half an hour. `songsToWin` counts in Timeline, `rounds` in the others.
+ * Player counts outside the limits of the mode count as the nearest one that fits.
+ */
+export function suggestedLength(
+  mode: Mode,
+  players: number,
+): Pick<Settings, 'songsToWin' | 'rounds'> {
+  const { min, max } = LIMITS.players[mode];
+  const count = Math.min(max, Math.max(min, players));
+  return {
+    songsToWin: count <= 2 ? 10 : count === 3 ? 8 : count === 4 ? 6 : 5,
+    rounds: count <= 6 ? 10 : 8,
+  };
+}
 
 interface Dated {
   readonly year: number;
