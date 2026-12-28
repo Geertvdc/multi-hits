@@ -1,0 +1,23 @@
+# Keep secrets and local files out of the image
+**/.env
+**/.env.*
+**/*.key
+**/*.p8
+**/*.p12
+**/*.pem
+**/*.jks
+**/*.keystore
+**/*.mobileprovision
+.git
+.github
+.claude
+docs
+infra
+**/node_modules
+**/.expo
+**/dist
+**/coverage
+**/*.log
+**/.DS_Store
+apps/mobile/ios
+apps/mobile/android

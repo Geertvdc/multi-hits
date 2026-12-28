@@ -44,6 +44,8 @@ pnpm party
 This builds the web version, starts the party server on this computer, and prints the address to open.
 Everyone must be on the same Wi-Fi. macOS may ask whether to allow incoming connections: allow it.
 
+Friends who are not on the same Wi-Fi need [the game online](docs/hosting.md).
+
 Browsers can't play the music. For that, one player uses the app on an iPhone with Spotify Premium:
 [put the app on a phone](docs/playback-test.md#put-the-app-on-the-phone). Until then the game runs
 without sound.
