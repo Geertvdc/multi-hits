@@ -2,6 +2,7 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 import { DEFAULT_SETTINGS, type Settings } from '@multi-hits/game';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -314,6 +315,25 @@ describe('web pages', () => {
     expect(file.type).toContain('javascript');
     expect(file.cache).toContain('immutable');
     expect(await get(script, 'HEAD')).toMatchObject({ status: 200, body: '' });
+  });
+
+  it('sends the compressed copy to browsers that can unpack it', async () => {
+    const packed = gzipSync('code');
+    await writeFile(join(folder, 'dist', `${script}.gz`), packed);
+    const load = (encoding: string) =>
+      fetch(`http://127.0.0.1:${port}${script}`, { headers: { 'Accept-Encoding': encoding } });
+
+    const small = await load('gzip, br');
+    expect(small.headers.get('content-encoding')).toBe('gzip');
+    expect(small.headers.get('content-length')).toBe(String(packed.length));
+    expect(small.headers.get('content-type')).toContain('javascript');
+    expect(small.headers.get('cache-control')).toContain('immutable');
+    expect(await small.text()).toBe('code');
+
+    const plain = await load('identity');
+    expect(plain.headers.get('content-encoding')).toBeNull();
+    expect(plain.headers.get('etag')).not.toBe(small.headers.get('etag'));
+    expect(await plain.text()).toBe('code');
   });
 
   it('never leaves its folder', async () => {

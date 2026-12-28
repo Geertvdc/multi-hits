@@ -66,7 +66,10 @@ export async function serveStatic(
 
   const file = await findFile(root, path);
   if (file) {
-    sendFile(file, request, response, HASHED.test(path));
+    // The Dockerfile puts a compressed copy next to large files. Without one the file goes as it is.
+    const canUnpack = /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
+    const packed = canUnpack ? await findFile(root, `${path}.gz`) : null;
+    sendFile(file, request, response, HASHED.test(path), packed);
     return;
   }
   // A missing script must not be answered with a page.
@@ -115,26 +118,30 @@ function sendFile(
   request: IncomingMessage,
   response: ServerResponse,
   neverChanges: boolean,
+  packed: FoundFile | null = null,
 ): void {
+  const body = packed ?? file;
   const headers = {
     ...SAFE_HEADERS,
     'Cache-Control': neverChanges ? 'public, max-age=31536000, immutable' : 'no-cache',
-    ETag: file.etag,
+    ETag: body.etag,
+    Vary: 'Accept-Encoding',
+    ...(packed && { 'Content-Encoding': 'gzip' }),
   };
-  if (request.headers['if-none-match'] === file.etag) {
+  if (request.headers['if-none-match'] === body.etag) {
     response.writeHead(304, headers).end();
     return;
   }
   response.writeHead(200, {
     ...headers,
     'Content-Type': CONTENT_TYPES[extname(file.path).toLowerCase()] ?? 'application/octet-stream',
-    'Content-Length': file.size,
+    'Content-Length': body.size,
   });
   if (request.method === 'HEAD') {
     response.end();
     return;
   }
-  const stream = createReadStream(file.path);
+  const stream = createReadStream(body.path);
   stream.on('error', () => response.destroy());
   response.on('close', () => stream.destroy());
   stream.pipe(response);

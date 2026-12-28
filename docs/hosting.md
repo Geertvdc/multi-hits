@@ -3,8 +3,9 @@
 Runs the party server and the web version in **Azure Container Apps**, so friends can join over 4G
 without being on the same Wi-Fi. The game works the same as with `pnpm party`.
 
-**Not done yet.** The pipeline is written, but has not deployed to Azure. See the [limits](PLAN.md)
-of this prototype. Anyone with the address can open the game and start a room.
+**Online since 28 December 2026.** Every mode was played to the end there in seven browsers, but not
+yet with real phones. See the [limits](PLAN.md) of this prototype. Anyone with the address can open
+the game and start a room.
 
 ## How it works
 
@@ -43,19 +44,19 @@ party.
 ## Set it up once
 
 1. Merge the pipeline to `main` and wait until the first image is published.
-2. Make the image public: on GitHub, open the package `multi-hits`, then **Package settings** and
-   **Change visibility**. This cannot be undone.
+2. Check that the image is public. Ours was from the start. If not: on GitHub, open the package
+   `multi-hits`, then **Package settings** and **Change visibility**. This cannot be undone.
 3. Sign in to Azure:
 
    ```bash
    az login
    ```
 
-4. Connect GitHub to Azure. Use a private subscription, never one of an employer or customer. The
-   script shows what it will create and asks before it starts.
+4. Connect GitHub to Azure, in a subscription the owner chose. The script shows what it will create
+   and asks before it starts.
 
    ```bash
-   infra/setup.sh "<name of your own subscription>"
+   infra/setup.sh "<name of the subscription>"
    ```
 
 5. Start the first deployment:
@@ -69,7 +70,7 @@ party.
 Friends open it in their browser; the host enters it in the app's settings, starting with `https://`.
 
 ```bash
-az containerapp show --subscription "<name of your own subscription>" --name multi-hits --resource-group multi-hits --query properties.configuration.ingress.fqdn --output tsv
+az containerapp show --subscription "<name of the subscription>" --name multi-hits --resource-group multi-hits --query properties.configuration.ingress.fqdn --output tsv
 ```
 
 ## Stop updates during a party
@@ -95,7 +96,7 @@ Set it to `true` afterwards. Merges in between are deployed with the next run.
 First stop updates as above. Then delete the game and everything else in the group:
 
 ```bash
-az group delete --subscription "<name of your own subscription>" --name multi-hits
+az group delete --subscription "<name of the subscription>" --name multi-hits
 ```
 
 The image stays on GitHub. To use Azure again, run `infra/setup.sh` again.
