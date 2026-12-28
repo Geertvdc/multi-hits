@@ -1,0 +1,104 @@
+name: Deploy
+
+# Publishes the container image and runs it in Azure. See docs/hosting.md.
+# A deployment ends running games: set the variable DEPLOY_TO_AZURE to false during a party.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  image:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          docker build --tag multi-hits \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - run: infra/smoke-test.sh multi-hits
+      - name: Push
+        id: push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          name="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          for tag in "$GITHUB_SHA" latest; do
+            docker tag multi-hits "$name:$tag"
+            docker push "$name:$tag"
+          done
+          image=$(docker image inspect multi-hits --format '{{range .RepoDigests}}{{println .}}{{end}}' |
+            grep -m 1 "^$name@sha256:")
+          echo "image=$image" >>"$GITHUB_OUTPUT"
+
+  deploy:
+    needs: image
+    if: vars.DEPLOY_TO_AZURE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: azure
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE: ${{ needs.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that Azure can read the image
+        run: |
+          docker manifest inspect "$IMAGE" >/dev/null || {
+            echo "::error::Cannot read the image without signing in. Make the package public first: docs/hosting.md"
+            exit 1
+          }
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy
+        run: |
+          az deployment group create --resource-group multi-hits --name multi-hits \
+            --template-file infra/main.bicep --parameters image="$IMAGE" --output none
+      # These logs are public, and the address is only for friends: never print it.
+      - name: Check that the new version runs
+        run: |
+          app() {
+            az resource show --resource-group multi-hits --name multi-hits \
+              --resource-type Microsoft.App/containerApps --api-version 2025-01-01 \
+              --query "properties.$1" --output tsv
+          }
+          address=$(app configuration.ingress.fqdn)
+          echo "::add-mask::$address"
+          for _ in {1..30}; do
+            latest=$(app latestRevisionName)
+            if [ -n "$latest" ] && [ "$latest" = "$(app latestReadyRevisionName)" ]; then
+              curl --fail --silent --show-error --max-time 10 --retry 10 --retry-delay 3 \
+                --retry-all-errors --output /dev/null "https://$address/health"
+              echo "The new version runs"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The new version did not start"
+          exit 1

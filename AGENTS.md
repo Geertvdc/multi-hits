@@ -12,6 +12,7 @@ current status before starting feature work.
 - `packages/game`: the rules. `Session` runs every mode; screens only get a redacted view.
 - `packages/protocol`: messages between app and server, with validation.
 - `docs/BUILD.md`: how the app is built, step by step, and the rules that were settled.
+- `infra`: how the game runs in Azure. Merging to `main` deploys it; read `docs/hosting.md` first.
 - `docs/decisions`: why we chose what we chose. Add a short record when a choice is costly to undo.
 
 ## Commands

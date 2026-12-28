@@ -27,6 +27,12 @@ Answers one question: can our app start songs in Spotify without giving the answ
    target, choose your team under Signing & Capabilities, and run the command again.
 5. If the iPhone doesn't trust the app, allow it under Settings → General → VPN & Device Management.
 
+If Xcode offers to update to recommended settings, decline. It turns on `ENABLE_USER_SCRIPT_SANDBOXING`,
+and the build then stops with "Sandbox: node deny". Set it back to No under Build Settings.
+
+If the build stops with "Scanning for @ExpoModule classes didn't complete", the Mac was too busy: run
+the command again.
+
 With a free Apple account the app stops opening after 7 days. Run the command again to renew it.
 
 ## What to try
