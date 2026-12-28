@@ -5,15 +5,17 @@ It was reviewed step by step by a critic before building; the rules below includ
 
 ## What we are building
 
-- **One phone:** pass it around. The phone also plays the music. Timeline and Closest year.
+- **One phone:** pass it around. The phone also plays the music. Timeline, Closest year and the games
+  for teams.
 - **Party:** everyone joins with a link or a four-letter code, from the app or a browser on the same
-  Wi-Fi, and plays on their own screen. One phone is the jukebox. All three modes.
+  Wi-Fi, and plays on their own screen. One phone is the jukebox. All modes.
 
-| Mode         | Players | How it works                                                                |
-| ------------ | ------- | --------------------------------------------------------------------------- |
-| Timeline     | 2 to 6  | Place the song in your timeline; others bet a token on another place        |
-| Closest year | 2 to 12 | Everyone guesses the year at once; closer is more points                    |
-| Whose song?  | 3 to 12 | Everyone picks favourites beforehand; guess who picked the song. Party only |
+| Mode          | Players | How it works                                                                |
+| ------------- | ------- | --------------------------------------------------------------------------- |
+| Timeline      | 2 to 6  | Place the song in your timeline; others bet a token on another place        |
+| Closest year  | 2 to 12 | Everyone guesses the year at once; closer is more points                    |
+| Whose song?   | 3 to 12 | Everyone picks favourites beforehand; guess who picked the song. Party only |
+| Team Timeline | 3 to 12 | Two teams with one timeline each; members take turns to decide              |
 
 ## Architecture
 
@@ -74,6 +76,15 @@ currentSong(session): Song                               // for the jukebox only
 - **Leaving:** if the active player leaves, the song is replaced and the next player is up. Below the
   minimum number of players the game ends with the current leaders. Offline players count as having
   passed after 30 seconds.
+- **Teams:** always two, A-side and B-side, of any size above zero. In the session a team takes the place
+  of a player: it has the records, tokens and points. Its members only decide for it
+  (`packages/game/src/teams.ts`). Newcomers go to the smallest team. Everyone may switch sides, the
+  host may move and shuffle everybody, and nothing changes during a game.
+- **Who decides in a team:** members take turns, in seat order. While that member is offline the next
+  one decides. Teammates show their team what they would do; that never decides anything, also not
+  when the time is up. On one phone the team that holds it acts as a whole.
+- **Leaving a team:** the team keeps its records and plays on. The game ends when a team is empty.
+- **Winning as a team:** every member gets the win. Awards still go to people: to whoever decided.
 - **Late joiners** wait in the lobby list and play in the next game.
 - **Rounds:** every action carries its round. Late ones are ignored.
 - **Secrets:** a song's ID, address, title, artist and year are secret until the reveal, also in logs
@@ -108,6 +119,7 @@ compiles in Xcode. Not checked yet: anything on a real phone, Android, and large
 12. **Polish.** Reveal, winner and lobby moments. Checked at 320 px, desktop, large text, reduced
     motion, 12 players and a 15-song timeline.
 13. **Final review.** Independent review, every mode played with separate browsers, docs updated.
+14. **Teams.** Two teams against each other, on one phone and in a party.
 
 ## Design direction
 

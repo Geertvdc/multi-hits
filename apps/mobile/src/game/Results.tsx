@@ -1,4 +1,4 @@
-import type { PlayerView } from '@multi-hits/game';
+import { isTimelineMode, type PlayerView } from '@multi-hits/game';
 import { Fragment, useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -28,9 +28,11 @@ export function Results({ game }: { game: Game }) {
   const { view, identity, isYou, whose, sharedDevice } = game;
   const window = useWindowDimensions();
   const width = Math.min(window.width - 2 * space.m, CONTENT_WIDTH);
-  const isTimeline = view.settings.mode === 'timeline';
+  const isTimeline = isTimelineMode(view.settings.mode);
   const winners = view.players.filter(({ id }) => view.winnerIds.includes(id));
   const isDraw = winners.length > 1;
+  const membersOf = (id: string) =>
+    view.teams.find((team) => team.id === id)?.members.map(({ name }) => name) ?? [];
   const title = winnerTitle(game);
   const longest = Math.max(...title.split(' ').map((word) => word.length));
   // On one line when that still looks like a poster, which leaves room for everybody else.
@@ -100,6 +102,11 @@ export function Results({ game }: { game: Game }) {
           {isDraw && (
             <AppText variant="heading" heading={false} align="center">
               {upperFirst(listNames(winners.map(({ id, name }) => (isYou(id) ? 'you' : name))))}
+            </AppText>
+          )}
+          {!isDraw && winners[0] && membersOf(winners[0].id).length > 0 && (
+            <AppText variant="heading" heading={false} align="center">
+              {listNames(membersOf(winners[0].id))}
             </AppText>
           )}
           <AppText tone="muted" align="center">

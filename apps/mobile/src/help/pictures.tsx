@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colours, decadeThemes, radii, space, type Decade } from '../theme';
+import { colours, decadeThemes, radii, space, teamColours, type Decade } from '../theme';
 import { AppText, Icon, PlayerBadge, Sleeve, TokenPips, Vinyl } from '../ui';
 
 /** Pictures say nothing new, so screen readers skip them and read the text of the card. */
@@ -143,7 +143,29 @@ export const OwnerScorePicture = () => (
   </Panel>
 );
 
+export const TeamsPicture = () => (
+  <Panel decade={1970}>
+    <PlayerBadge name="A-side" colour={teamColours.A} size="l" />
+    <Vinyl playing tonearm={false} size={124} />
+    <PlayerBadge name="B-side" colour={teamColours.B} size="l" />
+  </Panel>
+);
+
+/** Two teammates point at one gap, a third at another. */
+export const AdvicePicture = () => (
+  <Panel decade={2010}>
+    <Sleeve year={1977} seed="a" size={84} />
+    <View style={styles.advice}>
+      <PlayerBadge name="Anna" colour="amber" />
+      <PlayerBadge name="Kim Li" colour="mint" />
+    </View>
+    <Sleeve year={1991} seed="d" size={84} />
+    <PlayerBadge name="Bram" colour="pink" />
+  </Panel>
+);
+
 const styles = StyleSheet.create({
+  advice: { gap: space.xs },
   panel: {
     height: 172,
     flexDirection: 'row',

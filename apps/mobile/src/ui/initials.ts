@@ -1,5 +1,7 @@
-/** Two characters that stand for a player: "Anna Bos" → "AB", "Kim" → "KI". */
+/** What stands for a player: "Anna Bos" → "AB", "Kim" → "KI". For a team: "A-side" → "A". */
 export function initials(name: string): string {
+  const single = /^(\p{L})-/u.exec(name.trim());
+  if (single) return single[1]!.toUpperCase();
   const words = name
     .trim()
     .split(/\s+/)

@@ -1,5 +1,11 @@
 import { type Genre, DECADES, GENRES } from '@multi-hits/catalog';
-import { LIMITS, type Mode, type Settings, suggestedLength } from '@multi-hits/game';
+import {
+  isTimelineMode,
+  LIMITS,
+  type Mode,
+  type Settings,
+  suggestedLength,
+} from '@multi-hits/game';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -16,20 +22,16 @@ import {
 import { AppText, Button, Chip, Icon, Segmented, Sheet, Stepper } from '../ui';
 import { SleeveArt } from '../ui/sleeves/SleeveArt';
 import { Tactile } from '../ui/Tactile';
-import {
-  GENRE_NAMES,
-  matchingSongs,
-  MODE_NAMES,
-  musicText,
-  songProblem,
-  timelineMinutes,
-} from './mix';
+import { GENRE_NAMES, matchingSongs, musicText, songProblem, timelineMinutes } from './mix';
+import { ModePicker } from './ModePicker';
 
 const EXPLANATIONS: Record<Mode, string> = {
   timeline:
     'Put each song in the right place among your records. Others can bet that you are wrong.',
   year: 'Everyone guesses the year. The closer you are, the more points you get.',
   whose: 'Everyone picks favourites. Then guess whose song is playing.',
+  teamTimeline:
+    'Each team fills one timeline together. You take turns to decide, and the other team can steal.',
 };
 
 export interface SettingsEditorProps {
@@ -130,10 +132,9 @@ export function SettingsEditor({
     <View style={[styles.editor, compact && styles.compact]}>
       <View style={styles.group}>
         {modes.length > 1 && (
-          <Segmented
-            label="Game"
+          <ModePicker
+            modes={modes}
             value={mode}
-            options={modes.map((value) => ({ value, label: MODE_NAMES[value] }))}
             onChange={(value) => change({ mode: value })}
             disabled={disabled}
           />
@@ -230,9 +231,9 @@ function Length({ settings, playerCount, disabled, onChange }: LengthProps) {
   const suggest = (value: number, suggested: number) =>
     value === suggested ? undefined : `We suggest ${suggested}`;
 
-  if (settings.mode === 'timeline') {
+  if (isTimelineMode(settings.mode)) {
     const { songsToWin } = settings;
-    const time = `About ${timelineMinutes(songsToWin, Math.max(2, playerCount))} minutes`;
+    const time = `About ${timelineMinutes(settings.mode, songsToWin, Math.max(2, playerCount))} minutes`;
     return (
       <Stepper
         label="Records to win"

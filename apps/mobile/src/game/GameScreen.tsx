@@ -14,7 +14,12 @@ import { WhoseRound } from './WhoseRound';
 import { announcement, verdictOf } from './wording';
 import { YearRound } from './YearRound';
 
-const rounds = { timeline: TimelineRound, year: YearRound, whose: WhoseRound };
+const rounds = {
+  timeline: TimelineRound,
+  year: YearRound,
+  whose: WhoseRound,
+  teamTimeline: TimelineRound,
+};
 
 /** Every moment of a game that has started, in every mode and for every player. */
 export function GameScreen(props: GameScreenProps) {
@@ -41,7 +46,8 @@ export function GameScreen(props: GameScreenProps) {
       if (suspense.isNew && !holdsBreath) {
         haptics[verdictOf(game).celebrate ? 'success' : 'thud']();
       }
-    } else if (view.can.includes('place') || view.can.includes('challenge')) haptics.thud();
+    } else if (view.can.some((type) => ['place', 'challenge', 'suggest'].includes(type)))
+      haptics.thud();
   });
 
   const Round = rounds[view.settings.mode];

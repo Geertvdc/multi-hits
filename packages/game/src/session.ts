@@ -14,8 +14,10 @@ import {
   ownersOf,
   type Session,
   type SessionPlayer,
+  type SessionTeam,
   type ViewContext,
 } from './state';
+import { isTeamMode, isTimelineMode, sideOf, TEAM_NAMES, withMembers } from './teams';
 import { LIMITS, type Action, type PlayerSeat, type Settings } from './types';
 
 /** Years that can be guessed in Closest year. */
@@ -41,8 +43,11 @@ export function createSession({ settings, seats, songs, now }: NewSessionOptions
     throw new GameError('invalidPlayers');
   }
 
-  const isTimeline = settings.mode === 'timeline';
-  const players = seats.map(({ id, name, favourites = [] }, index): SessionPlayer => {
+  const isTimeline = isTimelineMode(settings.mode);
+  const teams = isTeamMode(settings.mode) ? teamsFrom(seats) : [];
+  const sides: readonly PlayerSeat[] =
+    teams.length > 0 ? teams.map(({ id }) => ({ id, name: TEAM_NAMES[id] })) : seats;
+  const players = sides.map(({ id, name, favourites = [] }, index): SessionPlayer => {
     const starter = isTimeline ? songs[index] : undefined;
     return {
       id,
@@ -67,6 +72,7 @@ export function createSession({ settings, seats, songs, now }: NewSessionOptions
       ...EMPTY_ROUND,
       settings,
       players,
+      teams,
       round: 1,
       turn: 1,
       song,
@@ -81,6 +87,23 @@ export function createSession({ settings, seats, songs, now }: NewSessionOptions
   );
 }
 
+/** The team of the first seat comes first, so it starts. */
+function teamsFrom(seats: readonly PlayerSeat[]): SessionTeam[] {
+  const first = seats[0]!.team;
+  const order = first === 'B' ? (['B', 'A'] as const) : (['A', 'B'] as const);
+  const teams = order.map((id) => ({
+    id,
+    members: seats
+      .filter(({ team }) => team === id)
+      .map((seat) => ({ id: seat.id, name: seat.name, offlineSince: null })),
+  }));
+  const isComplete = seats.every(({ team }) => team !== undefined);
+  if (!isComplete || teams.some(({ members }) => members.length === 0)) {
+    throw new GameError('invalidPlayers');
+  }
+  return teams;
+}
+
 /** `actorId` is null when someone who does not play acts, such as a host who joined too late. */
 export function applyAction(
   before: Session,
@@ -90,15 +113,31 @@ export function applyAction(
 ): Session {
   const { now } = context;
   const session = settle(before, now);
+  const sideId = sideOf(session, actorId, context.sharedDevice);
   if (!allowedActions(session, actorId, context).includes(action.type)) {
-    throw refusal(session, actorId, action.type);
+    throw refusal(session, sideId, action.type);
   }
-  return settle(perform(session, actorId, action, now), now);
+  if (action.type === 'suggest') return suggest(session, actorId!, action.answer);
+  return settle(perform(session, sideId, action, now), now);
 }
 
-function perform(session: Session, actorId: string | null, action: Action, now: number): Session {
-  // Actions that need a player are only allowed when `actorId` is one.
-  const playerId = actorId ?? '';
+/** Replaces what this member said before. */
+function suggest(session: Session, memberId: string, answer: number | null): Session {
+  requireAnswer(
+    answer === null ? session.phase === 'challenging' : freeSlots(session).includes(answer),
+  );
+  const others = session.suggestions.filter(({ playerId }) => playerId !== memberId);
+  return { ...session, suggestions: [...others, { playerId: memberId, answer }] };
+}
+
+function perform(
+  session: Session,
+  sideId: string | null,
+  action: Exclude<Action, { type: 'suggest' }>,
+  now: number,
+): Session {
+  // Actions that need a player are only allowed when `sideId` is one.
+  const playerId = sideId ?? '';
   switch (action.type) {
     case 'place':
       requireAnswer(freeSlots(session).includes(action.slot));
@@ -106,6 +145,7 @@ function perform(session: Session, actorId: string | null, action: Action, now: 
         ...session,
         phase: 'challenging',
         placement: action.slot,
+        suggestions: [],
         deadlineAt: challengeDeadline(session.settings, now),
       };
     case 'challenge':
@@ -155,18 +195,47 @@ export function setOnline(
   now: number,
 ): Session {
   const session = settle(before, now);
+  const offlineSince = online ? null : now;
+  if (session.teams.length > 0) {
+    const member = findMember(session, playerId);
+    if (!member || (member.offlineSince === null) === online) return session;
+    return withMembers(session, (members) =>
+      members.map((other) => (other.id === playerId ? { ...other, offlineSince } : other)),
+    );
+  }
   const player = findPlayer(session, playerId);
   if (!player || (player.offlineSince === null) === online) return session;
-  return changePlayer(session, playerId, { offlineSince: online ? null : now });
+  return changePlayer(session, playerId, { offlineSince });
 }
+
+const findMember = ({ teams }: Session, id: string) =>
+  teams.flatMap(({ members }) => members).find((member) => member.id === id);
 
 /** For a player who leaves for good. Once the game is over, the final standing stays as it is. */
 export function removePlayer(before: Session, playerId: string, now: number): Session {
   const session = settle(before, now);
+  if (session.teams.length > 0) {
+    if (!findMember(session, playerId)) return session;
+    if (isOver(session)) return setOnline(session, playerId, false, now);
+    return settle(withoutMember(session, playerId), now);
+  }
   const index = session.players.findIndex(({ id }) => id === playerId);
   if (index === -1) return session;
   if (isOver(session)) return setOnline(session, playerId, false, now);
   return settle(withoutPlayer(session, index, now), now);
+}
+
+/** The team keeps its records and plays on, unless nobody is left in it. */
+function withoutMember(before: Session, memberId: string): Session {
+  const session = withMembers(
+    {
+      ...before,
+      suggestions: before.suggestions.filter(({ playerId }) => playerId !== memberId),
+    },
+    (members) => members.filter(({ id }) => id !== memberId),
+  );
+  const isEmpty = session.teams.some(({ members }) => members.length === 0);
+  return isEmpty ? finish(session, 'tooFewPlayers') : session;
 }
 
 function withoutPlayer(before: Session, index: number, now: number): Session {
@@ -247,7 +316,7 @@ export function settle(session: Session, now: number): Session {
 
 /** The next player in turn. Players who have been away for a while are passed over. */
 function upNext(session: Session, now: number): string | null {
-  if (session.settings.mode !== 'timeline') return null;
+  if (!isTimelineMode(session.settings.mode)) return null;
   const { players, activePlayerId, nextPlayerId } = session;
   const start =
     nextPlayerId === null

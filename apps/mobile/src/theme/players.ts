@@ -18,3 +18,16 @@ export const playerColours = {
 } as const;
 
 export type PlayerColourName = keyof typeof playerColours;
+
+/** Members keep their own colour; these are for the team as a whole. */
+export const teamColours = { A: 'coral', B: 'sky' } as const satisfies Record<
+  string,
+  PlayerColourName
+>;
+
+/** The colour of a player, or of a team. */
+export const colourOf = (
+  colours: Readonly<Record<string, PlayerColourName>>,
+  id: string,
+): PlayerColourName =>
+  colours[id] ?? (id === 'A' || id === 'B' ? teamColours[id] : undefined) ?? 'sand';

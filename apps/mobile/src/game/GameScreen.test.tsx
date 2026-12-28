@@ -608,3 +608,69 @@ test('awards say who won them and why, with the right number of everything', asy
   expect(awardTexts.highRoller.line(1)).toBe('Lost 1 token. Regrets nothing.');
   expect(awardTexts.pokerFace.line(1)).toBe('Fooled the room once.');
 });
+
+describe('team timeline on your own phone', () => {
+  const inTeams: PlayerSeat[] = [
+    { ...seat('Anna'), team: 'A' },
+    { ...seat('Bram'), team: 'B' },
+    { ...seat('Kim'), team: 'A' },
+    { ...seat('Dee'), team: 'B' },
+  ];
+  // A-side starts with 1980 and B-side with 1990. The first song is from 1985.
+  const table = () =>
+    begin({ mode: 'teamTimeline', songsToWin: 3 }, [1980, 1990, 1985, 1995, 2005], inTeams);
+
+  test('a teammate advises, and only the captain places', async () => {
+    await render(<Table start={table()} viewer="kim" />);
+    await unpack('Your records');
+    expect(screen.getByText('Anna decides')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Place it here' })).toBeNull();
+    await choose('After 1980');
+    expect(latest.suggestions).toEqual([{ playerId: 'kim', answer: 1 }]);
+    expect(latest.placement).toBeNull();
+
+    const advised = latest;
+    await screen.unmount();
+    await render(<Table start={advised} viewer="anna" />);
+    await unpack('Your records');
+    expect(screen.getByText('Your turn')).toBeOnTheScreen();
+    await choose('After 1980, Kim would say this');
+    await press('Place it here');
+    expect(latest.placement).toBe(1);
+  });
+
+  test('the other team never sees the advice', async () => {
+    const advised = applyAction(table(), 'kim', { type: 'suggest', answer: 1 }, context);
+    await render(<Table start={advised} viewer="bram" />);
+    await unpack('A-side’s records');
+    expect(screen.getByText('Anna is looking for the right gap')).toBeOnTheScreen();
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/Kim/);
+  });
+
+  test('a team hears that a teammate would not bet, and steals anyway', async () => {
+    const placed = applyAction(table(), 'anna', { type: 'place', slot: 0 }, context);
+    await render(<Table start={placed} viewer="dee" />);
+    await press('I wouldn’t bet');
+    const advised = latest;
+    await screen.unmount();
+
+    await render(<Table start={advised} viewer="bram" />);
+    expect(screen.getByText('No bet, if it’s up to Dee.')).toBeOnTheScreen();
+    await unpack('A-side’s records');
+    await choose('After 1980');
+    await press('Bet 1 token');
+    await skipReveal();
+    expect(screen.getByText('You steal it!')).toBeOnTheScreen();
+    expect(screen.getByText('From A-side, for 1 token.')).toBeOnTheScreen();
+  });
+
+  test('the result names everyone in the winning team', async () => {
+    let session = applyAction(table(), 'anna', { type: 'place', slot: 1 }, context);
+    session = applyAction(session, 'bram', { type: 'pass' }, context);
+    session = removePlayer(removePlayer(session, 'bram', 0), 'dee', 0);
+    await render(<Table start={session} viewer="kim" />);
+    expect(screen.getByText('You win!')).toBeOnTheScreen();
+    expect(screen.getByText('Anna and Kim')).toBeOnTheScreen();
+    expect(screen.getByText('Nobody is left in the other team.')).toBeOnTheScreen();
+  });
+});

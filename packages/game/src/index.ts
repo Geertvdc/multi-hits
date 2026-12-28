@@ -14,5 +14,13 @@ export {
   type NewSessionOptions,
 } from './session';
 export { OFFLINE_GRACE_MS, type Session, type ViewContext } from './state';
+export {
+  contestantCount,
+  isTeamMode,
+  isTimelineMode,
+  peopleIn,
+  TEAM_NAMES,
+  winningPeople,
+} from './teams';
 export * from './types';
 export { viewFor } from './view';

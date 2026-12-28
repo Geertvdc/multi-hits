@@ -1,6 +1,13 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 
-import { DEFAULT_SETTINGS, LIMITS, type Settings } from '@multi-hits/game';
+import {
+  DEFAULT_SETTINGS,
+  isTeamMode,
+  LIMITS,
+  type Settings,
+  TEAM_IDS,
+  type TeamId,
+} from '@multi-hits/game';
 import {
   CLOSE_CODES,
   PLAYER_COLOURS,
@@ -45,6 +52,7 @@ interface Player {
   favourites: readonly string[];
   waiting: boolean;
   wins: number;
+  team: TeamId;
 }
 
 type Playback = Extract<ServerMessage, { type: 'playback' }>;
@@ -123,6 +131,7 @@ export class Room {
       favourites: [],
       waiting: this.game !== null,
       wins: 0,
+      team: this.smallestTeam(),
     };
     this.players.push(player);
     this.activeAt = now;
@@ -215,6 +224,18 @@ export class Room {
         this.requireHost(player);
         this.kick(player, message.playerId, now);
         break;
+      case 'setTeam': {
+        if (message.playerId !== player.id) this.requireHost(player);
+        const target = this.find(message.playerId);
+        if (this.game || !target) throw new RoomError('notAllowed');
+        target.team = message.team;
+        break;
+      }
+      case 'shuffleTeams':
+        this.requireHost(player);
+        if (this.game) throw new RoomError('notAllowed');
+        this.shuffleTeams();
+        break;
       case 'start':
         this.requireHost(player);
         this.start(now);
@@ -268,6 +289,7 @@ export class Room {
         favouriteCount: player.favourites.length,
         waiting: player.waiting,
         wins: player.wins,
+        team: player.team,
       })),
       settings: this.settings,
       matchingSongs: this.matchingSongs(),
@@ -304,12 +326,27 @@ export class Room {
     const seated = this.players.filter(({ online }) => online);
     this.game = this.options.library.start(
       this.settings,
-      seated.map(({ id, name, favourites }) => ({ id, name, favourites })),
+      seated.map(({ id, name, favourites, team }) => ({ id, name, favourites, team })),
       now,
     );
     this.winsCounted = false;
     // Whoever is offline now plays again from the next game.
     for (const player of this.players) player.waiting = !player.online;
+  }
+
+  private smallestTeam(): TeamId {
+    const size = (id: TeamId) => this.players.filter(({ team }) => team === id).length;
+    return size('B') < size('A') ? 'B' : 'A';
+  }
+
+  /** Teams of equal size, or one player apart. Offline players do not count for that. */
+  private shuffleTeams(): void {
+    const drawn = this.players.map((player) => ({ player, order: randomInt(2 ** 32) }));
+    drawn.sort((a, b) => a.order - b.order);
+    drawn.sort((a, b) => Number(b.player.online) - Number(a.player.online));
+    drawn.forEach(({ player }, index) => {
+      player.team = TEAM_IDS[index % TEAM_IDS.length]!;
+    });
   }
 
   private startProblem(): StartProblem | null {
@@ -319,6 +356,9 @@ export class Room {
     const { min, max } = LIMITS.players[mode];
     if (seated.length < min) return 'needMorePlayers';
     if (seated.length > max) return 'tooManyPlayers';
+    if (isTeamMode(mode) && TEAM_IDS.some((id) => !seated.some(({ team }) => team === id))) {
+      return 'needBothTeams';
+    }
     const hasEnough = ({ favourites }: Player) => favourites.length >= LIMITS.favourites.min;
     if (mode === 'whose' && !seated.every(hasEnough)) return 'needFavourites';
     if (mix === 'taste' && !seated.some(({ favourites }) => favourites.length > 0)) {

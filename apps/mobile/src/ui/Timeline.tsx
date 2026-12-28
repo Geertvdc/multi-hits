@@ -27,8 +27,11 @@ export type TimelineSong = {
 
 export type TimelineMarker = PlayerIdentity & {
   readonly slot: number;
-  /** `placement` opens the gap and puts the hidden record in it; `challenge` is a bet on a gap. */
-  readonly kind: 'placement' | 'challenge';
+  /**
+   * `placement` opens the gap and puts the hidden record in it; `challenge` is a bet on a gap;
+   * `suggestion` is what a teammate would do.
+   */
+  readonly kind: 'placement' | 'challenge' | 'suggestion';
 };
 
 type Props = {
@@ -235,6 +238,7 @@ type GapProps = {
 function Gap({ label, side, open, selected, selectedBy, markers, onPress }: GapProps) {
   const placement = markers.find(({ kind }) => kind === 'placement');
   const challenges = markers.filter(({ kind }) => kind === 'challenge');
+  const suggestions = markers.filter(({ kind }) => kind === 'suggestion');
   const holdsRecord = selected || placement !== undefined;
   const holder = placement ?? (selected ? selectedBy : undefined);
   const recordSide = Math.round(Math.min(HIT + 2 * ASIDE - 14, side));
@@ -242,6 +246,7 @@ function Gap({ label, side, open, selected, selectedBy, markers, onPress }: GapP
     label,
     placement && `placed by ${placement.name}`,
     ...challenges.map(({ name }) => `${name} bets on this`),
+    ...suggestions.map(({ name }) => `${name} would say this`),
   ]
     .filter(Boolean)
     .join(', ');
@@ -269,6 +274,14 @@ function Gap({ label, side, open, selected, selectedBy, markers, onPress }: GapP
             <PlayerBadge name={marker.name} colour={marker.colour} size="s" />
             {/* A stake pointing at the exact gap. */}
             <View style={[styles.stake, { borderTopColor: playerColours[marker.colour].fill }]} />
+          </View>
+        ))}
+        {suggestions.map((marker, index) => (
+          <View
+            key={marker.name}
+            style={[styles.suggestion, (index > 0 || holder !== undefined) && styles.overlapping]}
+          >
+            <PlayerBadge name={marker.name} colour={marker.colour} size="s" />
           </View>
         ))}
       </View>
@@ -376,6 +389,9 @@ const styles = StyleSheet.create({
   dropped: { position: 'absolute' },
   markers: { position: 'absolute', top: 0, alignItems: 'center', gap: 2 },
   challenge: { alignItems: 'center' },
+  suggestion: { borderRadius: radii.disc, borderWidth: 2, borderColor: colours.paper },
+  /** Up to eleven teammates can agree on one gap. */
+  overlapping: { marginTop: -20 },
   stake: {
     width: 0,
     height: 0,

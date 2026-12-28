@@ -228,3 +228,21 @@ test('too few songs come with a way out', async () => {
     ),
   ).toBeOnTheScreen();
 });
+
+test('the host moves anyone between teams and shuffles, a guest only moves themselves', async () => {
+  const room = lobby({
+    settings: { ...lobby().settings, mode: 'teamTimeline' },
+    players: [player('a', 'Anna'), player('b', 'Bram', { team: 'B' })],
+    startBlockedBy: 'needMorePlayers',
+  });
+  const { socket } = await showParty(room);
+  await fireEvent.press(screen.getByRole('button', { name: 'Move Bram to A-side' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Shuffle the teams' }));
+  expect(socket().sent).toContainEqual({ type: 'setTeam', playerId: 'b', team: 'A' });
+  expect(socket().sent).toContainEqual({ type: 'shuffleTeams' });
+
+  await act(async () => socket().receive({ type: 'room', room: { ...room, hostId: 'b' } }));
+  expect(screen.getByRole('button', { name: 'Move Anna to B-side' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Move Bram to A-side' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Shuffle the teams' })).toBeNull();
+});

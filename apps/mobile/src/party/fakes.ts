@@ -76,6 +76,7 @@ export const player = (id: string, name: string, change: Partial<RoomPlayer> = {
   favouriteCount: 0,
   waiting: false,
   wins: 0,
+  team: 'A',
   ...change,
 });
 
@@ -100,6 +101,8 @@ export const session = (change: Partial<SessionView> = {}): SessionView => ({
   songsLeft: 9,
   phase: 'answering',
   you: 'a',
+  me: 'a',
+  teams: [],
   can: ['guessYear'],
   players: ['Anna', 'Bram'].map((name, index) => ({
     id: 'ab'[index]!,

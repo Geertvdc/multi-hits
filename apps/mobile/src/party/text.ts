@@ -1,5 +1,5 @@
 import { neededSongs } from '@multi-hits/catalog';
-import { LIMITS, type Settings } from '@multi-hits/game';
+import { isTimelineMode, LIMITS, type Settings } from '@multi-hits/game';
 import type { PlaybackProblem, RoomPlayer, RoomView } from '@multi-hits/protocol';
 
 import { MODE_NAMES, musicText, shortage } from '../game/mix';
@@ -100,6 +100,8 @@ export function startBlockedText(room: RoomView): string | null {
       return `${MODE_NAMES[mode]} needs ${min} players. Invite ${min - here.length} more.`;
     case 'tooManyPlayers':
       return `${MODE_NAMES[mode]} is for up to ${max} players. Choose another game for a bigger group.`;
+    case 'needBothTeams':
+      return 'Both teams need someone. Tap a name to switch sides.';
     case 'notEnoughSongs':
       return shortage(
         room.settings,
@@ -134,7 +136,7 @@ export function settingsText({ settings, matchingSongs }: RoomView): SettingsTex
   const { mode, songsToWin, rounds, mix, answerSeconds } = settings;
   return {
     title: MODE_NAMES[mode],
-    length: mode === 'timeline' ? `First to ${songsToWin} records` : `${rounds} rounds`,
+    length: isTimelineMode(mode) ? `First to ${songsToWin} records` : `${rounds} rounds`,
     time: answerSeconds === null ? 'No time limit' : `${answerSeconds} seconds each`,
     songs:
       mode === 'whose'

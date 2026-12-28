@@ -1,11 +1,18 @@
 /** Shared contract for all modes. Screens and the server depend on it; change it with care. */
 import type { Genre, Song } from '@multi-hits/catalog';
 
-export type Mode = 'timeline' | 'year' | 'whose';
+export type Mode = 'timeline' | 'year' | 'whose' | 'teamTimeline';
+
+/** Modes in which two teams play against each other. */
+export const TEAM_MODES = ['teamTimeline'] as const satisfies readonly Mode[];
+
+/** Like the two sides of a record. */
+export const TEAM_IDS = ['A', 'B'] as const;
+export type TeamId = (typeof TEAM_IDS)[number];
 
 export interface Settings {
   readonly mode: Mode;
-  /** Timeline only. */
+  /** Timeline and Team Timeline only. */
   readonly songsToWin: number;
   /** Closest year and Whose song only. */
   readonly rounds: number;
@@ -25,6 +32,11 @@ export type Action =
   | { readonly type: 'pass' }
   | { readonly type: 'guessYear'; readonly year: number }
   | { readonly type: 'guessOwner'; readonly playerId: string }
+  /**
+   * Teams only: shows your team what you would answer, while someone else decides. A slot, or null
+   * for not betting.
+   */
+  | { readonly type: 'suggest'; readonly answer: number | null }
   | { readonly type: 'reveal' }
   | { readonly type: 'awardBonus' }
   | { readonly type: 'next' }
@@ -38,8 +50,26 @@ export interface PlayerSeat {
   readonly name: string;
   /** Song IDs. Needed for Whose song and the taste mix. */
   readonly favourites?: readonly string[];
+  /** Needed when teams play. The team of the first seat starts. */
+  readonly team?: TeamId;
 }
 
+export interface TeamMemberView {
+  readonly id: string;
+  readonly name: string;
+  readonly online: boolean;
+  /** What they would answer. Only their own team sees it. Undefined when they said nothing. */
+  readonly suggestion?: number | null;
+}
+
+export interface TeamView {
+  readonly id: TeamId;
+  readonly members: readonly TeamMemberView[];
+  /** The member who decides in this turn. */
+  readonly captainId: string;
+}
+
+/** Someone who plays for themselves, or a whole team. */
 export interface PlayerView {
   readonly id: string;
   readonly name: string;
@@ -94,11 +124,16 @@ export interface SessionView {
   readonly turn: number;
   readonly songsLeft: number;
   readonly phase: 'answering' | 'challenging' | 'revealed';
-  /** The viewer, or null when someone who does not play is looking. */
+  /** Who the viewer plays for: themselves or their team. Null when they do not play. */
   readonly you: string | null;
+  /** The viewer as a person. The same as `you` without teams. */
+  readonly me: string | null;
   /** What the viewer may do now. Screens never work this out themselves. */
   readonly can: readonly ActionType[];
+  /** When teams play, these are the two teams. */
   readonly players: readonly PlayerView[];
+  /** The people in each team. Empty without teams. */
+  readonly teams: readonly TeamView[];
   /** Timeline only. */
   readonly activePlayerId: string | null;
   /** Places the viewer may choose now, in the active player's timeline. */
@@ -120,7 +155,7 @@ export interface SessionView {
   /** Not empty means the game is over. Several winners means a draw. */
   readonly winnerIds: readonly string[];
   readonly endReason: EndReason | null;
-  /** At most three, for different players. Empty until the game is over. */
+  /** At most three, for different people, also when teams play. Empty until the game is over. */
   readonly awards: readonly Award[];
 }
 
@@ -132,6 +167,7 @@ export const LIMITS = {
     timeline: { min: 2, max: 6 },
     year: { min: 2, max: 12 },
     whose: { min: 3, max: 12 },
+    teamTimeline: { min: 3, max: 12 },
   },
 } as const;
 

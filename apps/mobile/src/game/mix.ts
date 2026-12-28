@@ -5,7 +5,13 @@ import {
   type Song,
   songs as allSongs,
 } from '@multi-hits/catalog';
-import { LIMITS, type Mode, type Settings } from '@multi-hits/game';
+import {
+  contestantCount,
+  isTimelineMode,
+  LIMITS,
+  type Mode,
+  type Settings,
+} from '@multi-hits/game';
 
 import { decadeLabel } from '../theme';
 import { upperFirst } from './game';
@@ -14,6 +20,7 @@ export const MODE_NAMES: Record<Mode, string> = {
   timeline: 'Timeline',
   year: 'Closest year',
   whose: 'Whose song?',
+  teamTimeline: 'Team Timeline',
 };
 
 export const GENRE_NAMES: Record<Genre, string> = {
@@ -31,9 +38,9 @@ export const musicText = ({ decades, genres }: Pick<Settings, 'decades' | 'genre
     genres.length === 0 ? 'every genre' : genres.map((genre) => GENRE_NAMES[genre]).join(', '),
   ].join(', ');
 
-/** Rough playing time of Timeline, to the nearest five minutes. */
-export const timelineMinutes = (songsToWin: number, playerCount: number): number =>
-  Math.max(5, Math.round((playerCount * (songsToWin - 1) * 1.5) / 5) * 5);
+/** Rough playing time on a timeline, to the nearest five minutes. */
+export const timelineMinutes = (mode: Mode, songsToWin: number, playerCount: number): number =>
+  Math.max(5, Math.round((contestantCount(mode, playerCount) * (songsToWin - 1) * 1.5) / 5) * 5);
 
 /** Songs that fit the settings. Whose song only uses the players' own favourites. */
 export const matchingSongs = (settings: Settings, from: readonly Song[] = allSongs): number =>
@@ -58,7 +65,7 @@ export function shortage(settings: Settings, found: number, needed: number): str
   const more = [decades.length > 0 && 'decade', genres.length > 0 && 'genre']
     .filter(Boolean)
     .join(' or ');
-  const lower = `lower the ${mode === 'timeline' ? 'records to win' : 'number of rounds'}`;
+  const lower = `lower the ${isTimelineMode(mode) ? 'records to win' : 'number of rounds'}`;
   return `This game needs ${needed} songs and ${found} ${found === 1 ? 'matches' : 'match'}. ${
     more ? `Add another ${more} or ${lower}.` : `${upperFirst(lower)}.`
   }`;

@@ -1,4 +1,4 @@
-import type { SessionView } from '@multi-hits/game';
+import { isTimelineMode, type SessionView } from '@multi-hits/game';
 import type { RoomView } from '@multi-hits/protocol';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { MODE_NAMES } from '../game';
 import { lowerFirst } from '../game/game';
 import { roundLabel } from '../game/wording';
-import { space } from '../theme';
+import { colourOf, space } from '../theme';
 import { AppText, Button, PlayerRow, RecordStage, Screen } from '../ui';
 import { LeaveButton } from './HeaderButton';
 import type { PartySnapshot } from './PartyClient';
@@ -83,9 +83,9 @@ export function WaitingScreen({
           <PlayerRow
             key={id}
             name={name}
-            colour={colours[id] ?? 'sand'}
+            colour={colourOf(colours, id)}
             score={score}
-            scoreUnit={settings.mode === 'timeline' ? 'records' : 'points'}
+            scoreUnit={isTimelineMode(settings.mode) ? 'records' : 'points'}
             active={!over && id === session.activePlayerId}
             offline={!online}
             host={id === room.hostId}

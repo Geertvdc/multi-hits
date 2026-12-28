@@ -1,9 +1,10 @@
+import { isTimelineMode } from '@multi-hits/game';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { space } from '../theme';
 import { AppText, Button, PlayerRow, Sheet, Timeline } from '../ui';
-import type { Game } from './game';
+import { type Game, listNames } from './game';
 import { ranking } from './Results';
 
 const LEAVE_TITLE = 'Leave the game?';
@@ -76,20 +77,21 @@ function Scores({
   onClose: () => void;
 }) {
   const { view, identity, isYou, whose, can, send, paused } = game;
-  const isTimeline = view.settings.mode === 'timeline';
+  const isTimeline = isTimelineMode(view.settings.mode);
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
     <>
       <AppText tone="muted">
         {isTimeline
-          ? `First to ${view.settings.songsToWin} records wins. Tap a player to see their records.`
+          ? `First to ${view.settings.songsToWin} records wins. Tap a ${view.teams.length > 0 ? 'team' : 'player'} to see their records.`
           : `The most points after ${view.settings.rounds} rounds wins. If it’s level, an encore decides.`}
       </AppText>
       <View>
         {ranking(view.players).map(({ player }) => {
           const { id, score, tokens, online, timeline } = player;
           const isOpen = openId === id;
+          const members = view.teams.find((team) => team.id === id)?.members;
           return (
             <View key={id}>
               <PlayerRow
@@ -103,6 +105,11 @@ function Scores({
                 onPress={isTimeline ? () => setOpenId(isOpen ? null : id) : undefined}
                 accessibilityHint={isOpen ? 'Hides the records' : 'Shows the records'}
               />
+              {members && members.length > 0 && (
+                <AppText variant="small" tone="muted" style={styles.members}>
+                  {listNames(members.map(({ name }) => name))}
+                </AppText>
+              )}
               {isOpen && (
                 <View style={styles.crate}>
                   <Timeline bleed={false} label={`${whose(id)} records`} songs={timeline} />
@@ -130,4 +137,7 @@ function Scores({
   );
 }
 
-const styles = StyleSheet.create({ crate: { paddingVertical: space.s } });
+const styles = StyleSheet.create({
+  crate: { paddingVertical: space.s },
+  members: { paddingTop: space.xs },
+});

@@ -4,13 +4,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { PageHeader } from '../home/PageHeader';
 import { colours, radii, space } from '../theme';
-import { AppText, Icon, Screen, Segmented } from '../ui';
+import { ModePicker } from '../game/ModePicker';
+import { AppText, Icon, Screen } from '../ui';
 import { guides } from './guides';
 
-const options = (['timeline', 'year', 'whose'] as const).map((value) => ({
-  value,
-  label: guides[value].name,
-}));
+const MODES = Object.keys(guides) as Mode[];
 
 /** Each mode in three cards. `mode` is the one that is open first. */
 export function HowToPlayScreen({ mode: first = 'timeline' }: { mode?: Mode }) {
@@ -21,7 +19,7 @@ export function HowToPlayScreen({ mode: first = 'timeline' }: { mode?: Mode }) {
       header={
         <View style={styles.header}>
           <PageHeader title="How to play" />
-          <Segmented label="Game" options={options} value={mode} onChange={setMode} />
+          <ModePicker modes={MODES} value={mode} onChange={setMode} />
         </View>
       }
     >

@@ -1,11 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type Genre, GENRES } from '@multi-hits/catalog';
-import { DEFAULT_SETTINGS, LIMITS, type Settings, suggestedLength } from '@multi-hits/game';
+import {
+  DEFAULT_SETTINGS,
+  isTeamMode,
+  LIMITS,
+  type Mode,
+  type Settings,
+  suggestedLength,
+  TEAM_IDS,
+  type TeamId,
+} from '@multi-hits/game';
 import { cleanName, PLAYER_COLOURS, type PlayerColour } from '@multi-hits/protocol';
 
 export interface LocalPlayer {
   readonly name: string;
   readonly colour: PlayerColour;
+  /** Always set, but only used in games for teams. */
+  readonly team: TeamId;
 }
 
 /** What the setup screen remembers for next time. */
@@ -17,6 +28,8 @@ export interface LocalSetup {
 }
 
 export const SETUP_KEY = 'multi-hits/local-setup/v1';
+/** What can be played on one phone. */
+export const LOCAL_MODES = ['timeline', 'year', 'teamTimeline'] as const satisfies readonly Mode[];
 export const MAX_PLAYERS = LIMITS.players.year.max;
 
 export const EMPTY_SETUP: LocalSetup = {
@@ -44,19 +57,43 @@ export function nameProblem(players: readonly LocalPlayer[], typed: string): str
 
 export function addPlayer(players: readonly LocalPlayer[], typed: string): LocalPlayer[] {
   const colour = PLAYER_COLOURS.find((free) => players.every((player) => player.colour !== free));
-  return [...players, { name: cleanName(typed) ?? '?', colour: colour ?? 'coral' }];
+  const size = (team: TeamId) => players.filter((player) => player.team === team).length;
+  const team = size('B') < size('A') ? 'B' : 'A';
+  return [...players, { name: cleanName(typed) ?? '?', colour: colour ?? 'coral', team }];
 }
+
+/** Teams of equal size, or one player apart. The names stay in the same order. */
+export function shuffleTeams(
+  players: readonly LocalPlayer[],
+  random: () => number = Math.random,
+): LocalPlayer[] {
+  const drawn = players.map(({ name }) => ({ name, order: random() }));
+  drawn.sort((a, b) => a.order - b.order);
+  const teams = new Map(drawn.map(({ name }, index) => [name, TEAM_IDS[index % 2]!]));
+  return players.map((player) => ({ ...player, team: teams.get(player.name)! }));
+}
+
+/** Why the teams cannot play each other, or null. */
+export const teamProblem = (mode: Mode, players: readonly LocalPlayer[]): string | null =>
+  isTeamMode(mode) && TEAM_IDS.some((id) => players.every(({ team }) => team !== id))
+    ? 'Both teams need someone.'
+    : null;
 
 /** Keeps what is usable. Damaged data must never block the game. */
 export function parseSetup(json: string | null): LocalSetup {
   try {
     const saved = JSON.parse(json ?? '{}') as Partial<Record<keyof LocalSetup, unknown>>;
-    const names = Array.isArray(saved.players) ? (saved.players as { name?: unknown }[]) : [];
+    const names = Array.isArray(saved.players)
+      ? (saved.players as { name?: unknown; team?: unknown }[])
+      : [];
     let players: LocalPlayer[] = [];
     for (const entry of names) {
       const name = entry?.name;
       if (typeof name === 'string' && nameProblem(players, name) === null) {
-        players = addPlayer(players, name);
+        players = addPlayer(players, name).map((player, index, all) => {
+          const team = TEAM_IDS.find((id) => id === entry.team);
+          return team && index === all.length - 1 ? { ...player, team } : player;
+        });
       }
     }
     const ownLength = saved.ownLength === true;
@@ -77,7 +114,7 @@ function parseSettings(saved: unknown): Settings {
       : other;
   return {
     ...DEFAULT_SETTINGS,
-    mode: mode === 'year' ? 'year' : 'timeline',
+    mode: LOCAL_MODES.find((value) => value === mode) ?? DEFAULT_SETTINGS.mode,
     songsToWin: within(songsToWin, LIMITS.songsToWin, DEFAULT_SETTINGS.songsToWin),
     rounds: within(rounds, LIMITS.rounds, DEFAULT_SETTINGS.rounds),
     decades: Array.isArray(decades)

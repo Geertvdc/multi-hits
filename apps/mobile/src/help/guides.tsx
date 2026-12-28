@@ -9,12 +9,14 @@ import {
 import type { ReactNode } from 'react';
 
 import {
+  AdvicePicture,
   BettingPicture,
   GapPicture,
   OwnerScorePicture,
   PickingPicture,
   PointsPicture,
   RecordPicture,
+  TeamsPicture,
   WhosePicture,
   YearPicture,
 } from './pictures';
@@ -91,5 +93,27 @@ export const guides: Record<Mode, Guide> = {
       },
     ],
     winning: `Most points after the last round wins. Level at the top? Then an encore decides, up to ${ENCORE_ROUNDS} extra songs.`,
+  },
+  teamTimeline: {
+    name: 'Team Timeline',
+    players: `${count('teamTimeline')} in two teams`,
+    steps: [
+      {
+        title: 'Pick a side',
+        text: `A-side or B-side? The teams don’t have to be equal. Each team fills one timeline together and starts with one record and ${STARTING_TOKENS} tokens.`,
+        picture: <TeamsPicture />,
+      },
+      {
+        title: 'Take turns to decide',
+        text: 'Talk it over, but one of you has the last word: someone else each time. With your own phones, tap the gap you would choose. Only your team sees it.',
+        picture: <AdvicePicture />,
+      },
+      {
+        title: 'Steal from the others',
+        text: `Think the other team is wrong? Bet a token on another gap. If you are right, the record is yours. Naming the artist and title earns a team a token, up to ${MAX_TOKENS}.`,
+        picture: <BettingPicture />,
+      },
+    ],
+    winning: 'The first team to collect enough records wins. The host chooses how many.',
   },
 };
