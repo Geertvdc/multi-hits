@@ -8,6 +8,7 @@ import {
   RETURN_LIMIT_MS,
   SETTLE_MS,
   START_LIMIT_MS,
+  START_NEWS_MS,
 } from './JukeboxController';
 import { PlaybackError, type PlaybackProblem, type PlaybackSignal } from './playback';
 
@@ -43,6 +44,8 @@ function hold() {
   });
   return { promise, finish, fail };
 }
+
+const pastTheStart = () => jest.advanceTimersByTimeAsync(START_NEWS_MS);
 
 const never = () => new Promise<never>(() => {});
 
@@ -412,6 +415,7 @@ describe('lost connection', () => {
 describe('end of the song and changes made in Spotify', () => {
   test('pauses when Spotify moves on, and resumes with our song', async () => {
     await playFour();
+    await pastTheStart();
     playback.emit({ uri: other });
     await flush();
     expect(playback.pause).toHaveBeenCalledTimes(1);
@@ -425,6 +429,8 @@ describe('end of the song and changes made in Spotify', () => {
   test('notices after returning to our app that Spotify moved on', async () => {
     await playFour();
     jukebox.setForeground(false);
+    // iOS suspends our timers, but the time still passes.
+    jest.setSystemTime(Date.now() + START_NEWS_MS);
     playback.refresh.mockResolvedValueOnce({
       connected: true,
       paused: false,
@@ -453,7 +459,44 @@ describe('end of the song and changes made in Spotify', () => {
     await flush();
     expect(playback.pause).not.toHaveBeenCalled();
 
+    await pastTheStart();
     playback.emit({ uri: other });
+    await flush();
+    expect(playback.pause).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps playing when our song gets another address just after it started', async () => {
+    await playFour();
+    playback.emit({ uri: 'spotify:track:relinked' });
+    await flush();
+    expect(playback.pause).not.toHaveBeenCalled();
+
+    await pastTheStart();
+    playback.emit({ uri: four });
+    playback.emit({ uri: 'spotify:track:relinked' });
+    await flush();
+    expect(playback.pause).not.toHaveBeenCalled();
+    expect(jukebox.current.status).toBe('playing');
+
+    playback.emit({ uri: other });
+    await flush();
+    expect(playback.pause).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps playing when news about the previous song comes after ours', async () => {
+    await playFour();
+    jukebox.run({ round: 5, command: 'play', uri: five });
+    await flush();
+    playback.emit({ uri: five });
+    playback.emit({ uri: four });
+    playback.emit({ uri: five });
+    await flush();
+    expect(playback.pause).not.toHaveBeenCalled();
+    expect(jukebox.current).toEqual({ round: 5, status: 'playing', problem: null });
+
+    // The previous song is not taken for ours: hearing it later does count.
+    await pastTheStart();
+    playback.emit({ uri: four });
     await flush();
     expect(playback.pause).toHaveBeenCalledTimes(1);
   });

@@ -39,17 +39,18 @@ With a free Apple account the app stops opening after 7 days. Run the command ag
 
 The log at the bottom of the screen shows timings, and when our app loses and regains the screen.
 
-| #   | Try this                                                 | Look for                                    | Result |
-| --- | -------------------------------------------------------- | ------------------------------------------- | ------ |
-| 1   | Close Spotify fully, then tap Play                       | Sign-in, return to our app, the song starts |        |
-| 2   | During that switch, watch the Spotify screen             | Is the title visible, and for how long?     |        |
-| 3   | Tap Next song twice                                      | New song starts without leaving our app     |        |
-| 4   | Tap Reveal                                               | "Spotify has the right song"                |        |
-| 5   | Pause, wait 10 seconds, Resume                           | Continues without leaving our app           |        |
-| 6   | Pause, wait 2 minutes, Resume                            | Does it switch to Spotify again?            |        |
-| 7   | Lock the phone while a song plays                        | Is the title on the lock screen?            |        |
-| 8   | Look at Control Center and the Dynamic Island in our app | Is the title visible?                       |        |
-| 9   | Let a song play to the end                               | Does Spotify start another song by itself?  |        |
+| #   | Try this                                                 | Look for                                          | Result |
+| --- | -------------------------------------------------------- | ------------------------------------------------- | ------ |
+| 1   | Close Spotify fully, then tap Play                       | Sign-in, return to our app, the song starts       |        |
+| 2   | During that switch, watch the Spotify screen             | Is the title visible, and for how long?           |        |
+| 3   | Tap Next song twice                                      | New song starts without leaving our app           |        |
+| 4   | Tap Reveal                                               | "Spotify has the right song"                      |        |
+| 5   | Pause, wait 10 seconds, Resume                           | Continues without leaving our app                 |        |
+| 6   | Pause, wait 2 minutes, Resume                            | Does it switch to Spotify again?                  |        |
+| 7   | Lock the phone while a song plays                        | Is the title on the lock screen?                  |        |
+| 8   | Look at Control Center and the Dynamic Island in our app | Is the title visible?                             |        |
+| 9   | Let a song play to the end                               | Does Spotify start another song by itself?        |        |
+| 10  | Play about ten songs in a row                            | Does any song stop by itself after half a second? |        |
 
 ## Outcome
 

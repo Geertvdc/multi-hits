@@ -25,8 +25,7 @@ host's iPhone has the app, because it plays the music through Spotify.
 1. **Put the game online?** Decided on 28 December: yes, through a pipeline. It makes joining easier, but the game is then on the internet and Spotify
    could object. Share the link only with friends. Without this, the Mac runs the party.
 2. **Which Azure subscription?** The game runs in [Azure Container Apps](hosting.md), paid from the
-   owner's credits; a few days cost less than a euro. Use a private subscription, not one of an employer
-   or customer.
+   owner's credits; a few days cost less than a euro. The owner chose one on 28 December.
 
 ## Day by day
 
@@ -37,7 +36,7 @@ The biggest risk was playing music on a real phone. The owner tried it on an iPh
 - [x] Owner: install the app and play a song.
 - [ ] Owner: finish the [playback test](playback-test.md), above all whether the title stays hidden.
 - [x] Owner: decide to put the game online.
-- [ ] Owner: choose the Azure subscription.
+- [x] Owner: choose the Azure subscription.
 - [x] Claude: prepare the game for hosting. Search engines are already told to stay out.
 
 **Decide tonight.** Songs start and the title stays hidden: go on. If not, and it cannot be fixed on
@@ -45,9 +44,9 @@ Tuesday morning, build plan B.
 
 ### Tuesday 29: online
 
-- [ ] Owner: sign in to Azure.
-- [ ] Put the game online with the [pipeline](hosting.md#set-it-up-once).
-- [ ] Claude: check the online version, and that a quiet room is still there after 10 minutes.
+- [x] Owner: sign in to Azure.
+- [x] Put the game online with the [pipeline](hosting.md#set-it-up-once).
+- [x] Claude: check the online version, and that a quiet room is still there after 10 minutes.
 - [ ] Owner: enter the address in the app. Join with an iPhone and an Android phone, both on 4G.
 - [ ] Claude: fix what comes up, or build plan B.
 
@@ -58,6 +57,7 @@ Tuesday morning, build plan B.
 - [ ] Try the backup: `pnpm party` on the Mac, with two phones.
 - [ ] Fix only what spoils the game. **No more changes after 20:00.**
 - [ ] Install the final version on the iPhone. It then works until 6 January.
+- [ ] Play about ten songs in a row on the iPhone. None should stop by itself after half a second.
 
 ### Thursday 31: party
 

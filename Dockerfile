@@ -7,6 +7,8 @@ RUN corepack enable
 COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @multi-hits/mobile build:web
+# A quarter of the size, so a group of phones can open the game at the same time.
+RUN find apps/mobile/dist -name '*.js' -size +1k -exec gzip -9 -k {} +
 # Only what the server needs, with the workspace packages copied in.
 RUN pnpm --filter @multi-hits/server deploy --prod --legacy /out
 

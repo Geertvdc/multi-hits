@@ -25,5 +25,9 @@ script=$(grep -oE '/_expo/[^"]+\.js' <<<"$page" | head -n 1) || {
   exit 1
 }
 get "$base$script" >/dev/null
+get --head --header 'Accept-Encoding: gzip' "$base$script" | grep -qi '^content-encoding: gzip' || {
+  echo "The script is not compressed" >&2
+  exit 1
+}
 
 echo "The image serves the game"

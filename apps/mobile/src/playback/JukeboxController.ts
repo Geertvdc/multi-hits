@@ -22,6 +22,8 @@ export interface JukeboxReport {
 }
 
 export interface Clock {
+  /** Must keep counting while our app is suspended, unlike the timers. */
+  now(): number;
   setTimeout(callback: () => void, ms: number): unknown;
   clearTimeout(timer: unknown): void;
 }
@@ -42,10 +44,13 @@ export const RETURN_LIMIT_MS = 15_000;
 export const RESET_LIMIT_MS = 2_000;
 /** Spotify can briefly report "paused" while it is loading a song. */
 export const SETTLE_MS = 1_000;
+/** Just after a start, Spotify can still change the address it reports for the song. */
+export const START_NEWS_MS = 5_000;
 
 export const idleReport: JukeboxReport = { round: 0, status: 'idle', problem: null };
 
 const systemClock: Clock = {
+  now: () => Date.now(),
   setTimeout: (callback, ms) => setTimeout(callback, ms),
   clearTimeout: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 };
@@ -64,6 +69,7 @@ interface Loaded {
   readonly start: number;
   /** Spotify can play a song under another address than we asked for, so this is what it reported. */
   uri: string | null;
+  readonly startedAt: number;
 }
 
 /**
@@ -276,6 +282,7 @@ export class JukeboxController {
     this.loaded ??= {
       start: goal.start,
       uri: this.latest?.uri === uri ? uri : null,
+      startedAt: this.clock.now(),
     };
     if (isWanted()) this.tell(goal, 'playing');
   }
@@ -371,11 +378,15 @@ export class JukeboxController {
     const { loaded, goal } = this;
     if (!loaded || uri === null || uri === loaded.uri) return false;
     if (uri === goal.uri) {
-      loaded.uri = uri;
+      // Keeps another address that we already know, because Spotify can report both.
+      loaded.uri ??= uri;
       return false;
     }
-    if (loaded.uri === null) {
-      // Late news about the song before ours, or ours under another address.
+    const justStarted = goal.want === 'play' && this.clock.now() - loaded.startedAt < START_NEWS_MS;
+    if (loaded.uri === null || justStarted) {
+      // Late news about the song before ours, or ours under another address. This can also come
+      // after our own address; pausing then would cut the song off after half a second. The price is
+      // that another song chosen in Spotify within these seconds is not noticed.
       if (uri !== this.previousUri) loaded.uri = uri;
       return false;
     }
