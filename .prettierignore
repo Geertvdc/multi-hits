@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+.expo/
+.claude/worktrees/
+coverage/
+dist/
+apps/mobile/ios/
+apps/mobile/android/

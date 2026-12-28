@@ -1,0 +1,133 @@
+# Multi Hits: concept and plan
+
+Status: draft, 2026-12-26. Items marked **(assumption)** have not been confirmed.
+
+## The game
+
+A music party game with no cards or QR codes. One phone, the **jukebox**, starts a song in the
+installed Spotify app. Everyone else joins with a room code and plays on their own phone.
+
+Core round:
+
+1. The app picks a song from the chosen mix, and the jukebox plays it.
+2. The active player drags the song into place on their own timeline.
+3. Other players can challenge the placement by betting a token on a different spot.
+4. Reveal: year, title and artist. A correct placement keeps the song.
+5. The first player to 10 songs wins.
+
+### Ideas beyond the board game
+
+| Idea                                                                          | When                               |
+| ----------------------------------------------------------------------------- | ---------------------------------- |
+| Choose decades and genres                                                     | First version                      |
+| Everyone guesses at once, with points for being close                         | First version, as a second mode    |
+| Bonus token for naming artist and title                                       | First version, judged by the group |
+| Taste mix: each player picks favourite artists, and the game favours overlaps | Second version                     |
+| "Whose song is this?": guess which player picked it                           | Second version                     |
+| Teams, and a handicap by birth year                                           | Later                              |
+| Mixes from real Spotify history or playlists, for added users                 | Second version                     |
+
+## Playing music through Spotify
+
+**Choice: register a Spotify app and use the mobile SDK (App Remote).** The jukebox phone controls
+the installed Spotify app, while our app shows the game. No flipping the phone face down.
+
+- Only the jukebox needs Spotify installed. Playing a chosen song requires Spotify **Premium**;
+  Spotify's iOS docs give Free users shuffle only.
+- iPhone: waking Spotify needs a brief switch to Spotify and back. A paused song can need another.
+- Android: Spotify plays in the background; its docs describe no switch.
+- The SDK needs a client ID and redirect address. The quick starts use no client secret.
+- The same registration opens the Web API, so real history and playlist mixes become possible
+  for the people we add as users.
+
+Playback sits behind one small interface (`play`, `pause`, `resume`), so another music service can
+be added without touching the game.
+
+### Registering the app
+
+At https://developer.spotify.com/dashboard, choose Create app:
+
+| Field           | Value                                                                            |
+| --------------- | -------------------------------------------------------------------------------- |
+| Name            | Multi Hits                                                                       |
+| Redirect URI    | `multihits://spotify-callback`                                                   |
+| iOS bundle ID   | `com.geertvdc.multihits`                                                         |
+| Android package | `com.geertvdc.multihits`, plus the SHA1 fingerprint of the signing key (phase 1) |
+
+Accept the terms, save, and add test players under User Management.
+
+### Limits to keep in mind
+
+- Spotify's Developer Policy says "Do not create a game, including trivia quizzes." Using the SDK
+  puts us directly under it, so Spotify could revoke access. A public release needs Spotify's
+  permission.
+- Spotify's Personal tier allows the owner plus five added users. Whether players who never sign
+  in to Spotify count is not stated; we expect not. **(assumption)**
+- Streaming apps may not be commercial.
+- The lock screen and system media controls may still show the title. **(test in phase 1)**
+
+## Song catalogue
+
+We keep our own list: title, artist, **original** release year, genre and Spotify track ID.
+Spotify's album dates are unreliable for this, because remasters and compilations carry later years.
+
+- Start with about 200 hand-checked songs across decades and genres.
+- Grow it from an open source such as MusicBrainz. Check its licence and how many songs carry
+  Spotify links first. **(assumption)**
+- Main quality risk: remasters and compilations carry the wrong year. Validate every entry.
+
+## Technology
+
+See [decision 1](decisions/0001-expo-typescript-monorepo.md). Only `apps/mobile` exists so far.
+
+- TypeScript monorepo with pnpm
+- `apps/mobile`: Expo (React Native), iOS and Android, using development builds because the
+  Spotify SDK is native code
+- `apps/server`: small WebSocket server that owns room state, so a dropped phone
+  can rejoin
+- `packages/game`: pure game rules, no UI or network, fully unit tested
+- `packages/catalog`: song data, schema and validation
+
+## Phases
+
+### 0. Prepare the repo for agents
+
+Agent instructions, Expo skeleton, `pnpm check`, CI and decision records are in place.
+
+Done when `pnpm check` also passes in CI.
+
+### 1. Prove playback on real phones
+
+A one-screen app: connect Spotify, then play, pause and skip between three songs. Test iPhone and
+Android with Spotify already running and closed. Record:
+
+- Does the exact song start, and how long does the iPhone app switch take?
+- Does the title stay hidden, including on the lock screen and media controls?
+- Can the next song start without another switch?
+
+Done when results are recorded and we decide whether to continue with the SDK.
+
+### 2. Game on one phone
+
+Game rules, the first 200 songs, decade and genre choice, and pass-and-play with a timeline.
+
+Done when a group can finish a real game. Decide here whether it is fun enough to continue.
+
+### 3. Everyone on their own phone
+
+Room codes, live state, jukebox role, challenges and reconnecting after a dropped connection.
+
+Done when four phones finish a game, including one that drops out and returns.
+
+### 4. Make it personal
+
+Mixes from Spotify history and playlists, taste mix for everyone else, "Whose song is this?", a larger catalogue, and the everyone-guesses mode polished.
+
+### 5. Release decision
+
+Settle Spotify permission, name and trademark, and privacy. Then choose between a private test
+group and the app stores.
+
+## Open decisions
+
+1. Friends only, or a public release eventually? This does not block phases 0 to 2.
