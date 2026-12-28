@@ -25,6 +25,7 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
   const window = useWindowDimensions();
   const [leaving, setLeaving] = useState(false);
   const player = view.players.find(({ id }) => id === handTo);
+  const inTheMiddle = view.settings.mode === 'proveIt';
   const forAll = handTo === EVERYONE || !player;
   const width = Math.min(window.width - 2 * space.l, CONTENT_WIDTH);
   // Poster letters are about 0.7 as wide as they are high.
@@ -36,21 +37,23 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
   const team = view.teams.find(({ id }) => id === handTo);
   const captain = team?.members.find(({ id }) => id === team.captainId)?.name;
 
-  const line = forAll
-    ? 'Put the phone where everyone can see it.'
-    : !guessing
-      ? view.phase === 'answering'
-        ? captain !== undefined
-          ? `Talk it over together. ${captain} decides this time.`
-          : 'A new song is waiting for a place among your records.'
-        : 'You are in the middle of a song.'
-      : done === 0
-        ? team
-          ? 'You guess first. Whisper, or the others will hear the year!'
-          : 'You guess first. Keep the year to yourself!'
-        : team
-          ? 'The other team has guessed. No peeking!'
-          : `${done} of ${view.players.length} have had their turn. No peeking!`;
+  const line = inTheMiddle
+    ? 'Sit across from each other, B-side at the top. Listen, and outbid each other.'
+    : forAll
+      ? 'Put the phone where everyone can see it.'
+      : !guessing
+        ? view.phase === 'answering'
+          ? captain !== undefined
+            ? `Talk it over together. ${captain} decides this time.`
+            : 'A new song is waiting for a place among your records.'
+          : 'You are in the middle of a song.'
+        : done === 0
+          ? team
+            ? 'You guess first. Whisper, or the others will hear the year!'
+            : 'You guess first. Keep the year to yourself!'
+          : team
+            ? 'The other team has guessed. No peeking!'
+            : `${done} of ${view.players.length} have had their turn. No peeking!`;
 
   return (
     <View style={styles.fill}>
@@ -71,7 +74,15 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
         footer={
           <Button
             size="large"
-            label={forAll ? 'Show the answer' : team ? 'We’re ready' : `I’m ${player.name}`}
+            label={
+              inTheMiddle
+                ? 'We’re ready'
+                : forAll
+                  ? 'Show the answer'
+                  : team
+                    ? 'We’re ready'
+                    : `I’m ${player.name}`
+            }
             onPress={onTake}
           />
         }
@@ -80,10 +91,13 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
         <AppText
           variant="hero"
           maxFontSizeMultiplier={1}
-          accessibilityLabel={forAll ? undefined : 'Pass the phone to'}
           style={{ fontSize: poster, lineHeight: poster * 0.97 }}
         >
-          {forAll ? 'All\nguesses\nare in' : 'Pass\nthe phone\nto'}
+          {inTheMiddle
+            ? 'Phone\nin the\nmiddle'
+            : forAll
+              ? 'All\nguesses\nare in'
+              : 'Pass\nthe phone\nto'}
         </AppText>
         {!forAll && (
           <Nameplate
@@ -94,7 +108,15 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
         )}
         <AppText>{line}</AppText>
       </Screen>
-      <Announcement text={forAll ? 'All guesses are in' : `Pass the phone to ${player.name}`} />
+      <Announcement
+        text={
+          inTheMiddle
+            ? 'Put the phone in the middle'
+            : forAll
+              ? 'All guesses are in'
+              : `Pass the phone to ${player.name}`
+        }
+      />
       <LeaveSheet
         visible={leaving}
         sharedDevice

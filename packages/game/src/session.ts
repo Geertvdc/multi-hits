@@ -3,7 +3,7 @@ import type { Song } from '@multi-hits/catalog';
 import { GameError } from './errors';
 import { allowedActions, refusal } from './permissions';
 import { endReason, finish, reveal } from './reveal';
-import { MAX_TOKENS, STARTING_TOKENS } from './rules';
+import { MAX_BID, MAX_TOKENS, STARTING_TOKENS } from './rules';
 import {
   canAnswer,
   EMPTY_ROUND,
@@ -23,6 +23,7 @@ import {
   isTimelineMode,
   membersToAnswer,
   sideOf,
+  takesTurns,
   TEAM_NAMES,
   withMembers,
 } from './teams';
@@ -86,7 +87,7 @@ export function createSession({ settings, seats, songs, now }: NewSessionOptions
       song,
       deck,
       discarded: [],
-      activePlayerId: isTimeline ? players[0]!.id : null,
+      activePlayerId: takesTurns(settings.mode) ? players[0]!.id : null,
       winnerIds: [],
       endReason: null,
       history: [],
@@ -132,9 +133,13 @@ export function applyAction(
 
 /** Replaces what this member said before. */
 function suggest(session: Session, memberId: string, answer: number | null): Session {
-  requireAnswer(
-    answer === null ? session.phase === 'challenging' : freeSlots(session).includes(answer),
-  );
+  if (session.settings.mode !== 'proveIt') {
+    requireAnswer(
+      answer === null ? session.phase === 'challenging' : freeSlots(session).includes(answer),
+    );
+  } else if (session.proving) requireYear(answer);
+  else if (answer === null) requireAnswer(session.bid !== null);
+  else requireBid(session, answer);
   const others = session.suggestions.filter(({ playerId }) => playerId !== memberId);
   return { ...session, suggestions: [...others, { playerId: memberId, answer }] };
 }
@@ -168,12 +173,26 @@ function perform(
       return { ...session, passed: [...session.passed, playerId] };
     case 'guessYear': {
       const { year } = action;
-      requireAnswer(Number.isInteger(year) && year >= GUESS_YEARS.min && year <= GUESS_YEARS.max);
+      requireYear(year);
       return { ...session, answers: [...session.answers, { playerId, answer: year }] };
     }
     case 'guessOwner':
       requireAnswer(findPlayer(session, action.playerId) !== undefined);
       return { ...session, answers: [...session.answers, { playerId, answer: action.playerId }] };
+    case 'bid': {
+      requireBid(session, action.years);
+      const others: Session = {
+        ...session,
+        bid: { playerId, years: action.years },
+        activePlayerId: session.players.find(({ id }) => id !== playerId)!.id,
+        suggestions: [],
+        deadlineAt: challengeDeadline(session.settings, now),
+      };
+      // Nobody can go below zero.
+      return action.years === 0 ? callForProof(others, now) : others;
+    }
+    case 'doubt':
+      return callForProof(session, now);
     case 'reveal':
       return reveal(session);
     case 'awardBonus':
@@ -323,11 +342,33 @@ export function settle(session: Session, now: number): Session {
       ? membersToAnswer(session, player.id).some((member) => !isAbsent(member, now))
       : canAnswer(session, player) && !isAbsent(player, now),
   );
-  return isLate || !isWaiting ? reveal(session) : session;
+  if (!isLate && isWaiting) return session;
+  // Who does not answer a bid in time doubts it.
+  if (session.bid && !session.proving) {
+    return settle(callForProof(session, isLate ? session.deadlineAt! : now), now);
+  }
+  return reveal(session);
 }
+
+/** The team with the last bid has to name the year. */
+function callForProof(session: Session, now: number): Session {
+  const { answerSeconds } = session.settings;
+  return {
+    ...session,
+    proving: true,
+    activePlayerId: session.bid!.playerId,
+    suggestions: [],
+    deadlineAt: answerSeconds === null ? null : now + answerSeconds * 1000,
+  };
+}
+
+/** Prove it: the teams take turns to open the bidding. */
+const openerOf = ({ players }: Session, turn: number): string =>
+  players[(turn - 1) % players.length]!.id;
 
 /** The next player in turn. Players who have been away for a while are passed over. */
 function upNext(session: Session, now: number): string | null {
+  if (session.settings.mode === 'proveIt') return openerOf(session, session.turn + 1);
   if (!isTimelineMode(session.settings.mode)) return null;
   const { players, activePlayerId, nextPlayerId } = session;
   const start =
@@ -345,9 +386,11 @@ function drawSong(session: Session): Session {
 
 /** Swaps an unrevealed song for the next one. Bets are paid back. */
 function replaceSong(session: Session): Session {
+  const { mode } = session.settings;
   const refunded: Session = {
     ...session,
     ...EMPTY_ROUND,
+    activePlayerId: mode === 'proveIt' ? openerOf(session, session.turn) : session.activePlayerId,
     players: changeTokens(
       session.players,
       session.challenges.map(({ playerId }) => playerId),
@@ -387,6 +430,14 @@ function changeTokens(
 function requireAnswer(isPossible: boolean): void {
   if (!isPossible) throw new GameError('invalidAnswer');
 }
+
+const requireYear = (year: number | null): void =>
+  requireAnswer(
+    year !== null && Number.isInteger(year) && year >= GUESS_YEARS.min && year <= GUESS_YEARS.max,
+  );
+
+const requireBid = ({ bid }: Session, years: number): void =>
+  requireAnswer(Number.isInteger(years) && years >= 0 && years < (bid?.years ?? MAX_BID + 1));
 
 function requireSettings({ mode, songsToWin, rounds, answerSeconds }: Settings): void {
   const fits = (value: number, { min, max }: { min: number; max: number }) =>

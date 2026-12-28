@@ -12,6 +12,7 @@ guesses where it belongs in time. A private prototype; see [the plan](docs/PLAN.
 | Whose song?   | 3 to 12, own phone each | Everyone picks favourites in secret. Guess whose song is playing.                |
 | Team Timeline | 3 to 12, in two teams   | Fill one timeline together. Take turns to decide, and steal from the other team. |
 | Tug of war    | 2 to 12, in two teams   | Guess the year together. The closest team pulls the rope its way.                |
+| Prove it      | 2 to 12, in two teams   | “Within 5 years!” “Within 3!” “Prove it!” Outbid the others or call their bluff. |
 
 Play on **one phone** that you pass around, or as a **party** where friends scan a code and join from
 the browser on their own phone.

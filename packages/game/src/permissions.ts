@@ -1,6 +1,13 @@
 import { GameError } from './errors';
 import { canAnswer, findPlayer, isOver, type Session, type ViewContext } from './state';
-import { decides, everyoneAnswers, isTimelineMode, membersToAnswer, sideOf } from './teams';
+import {
+  decides,
+  everyoneAnswers,
+  isTimelineMode,
+  membersToAnswer,
+  sideOf,
+  takesTurns,
+} from './teams';
 import type { ActionType } from './types';
 
 /** The only place that decides who may do what. Both `applyAction` and `viewFor` use it. */
@@ -26,7 +33,11 @@ export function allowedActions(
     ) {
       allowed.push('awardBonus');
     }
-    if (inCharge || isActive || (!onTimeline && player !== undefined && !hostOnline)) {
+    if (
+      inCharge ||
+      (onTimeline && isActive) ||
+      (!onTimeline && player !== undefined && !hostOnline)
+    ) {
       allowed.push('next');
     }
     return allowed;
@@ -39,11 +50,16 @@ export function allowedActions(
     } else if (!decides(session, actorId!, player.id)) allowed.push('suggest');
     else if (session.phase === 'challenging') allowed.push('challenge', 'pass');
     else if (onTimeline) allowed.push('place');
+    else if (mode === 'proveIt' && !session.proving) {
+      allowed.push('bid');
+      if (session.bid) allowed.push('doubt');
+    } else if (mode === 'proveIt') allowed.push('guessYear');
     else allowed.push(mode === 'year' ? 'guessYear' : 'guessOwner');
   }
   if (inCharge) {
-    // In Timeline there is nothing to reveal before the song has a place.
-    if (!onTimeline || session.phase === 'challenging') allowed.push('reveal');
+    // Nothing to reveal before the song has a place, or somebody has to prove their bid.
+    const isTooEarly = mode === 'proveIt' ? !session.proving : session.phase === 'answering';
+    if (!takesTurns(mode) || !isTooEarly) allowed.push('reveal');
     allowed.push('skipSong');
   }
   return allowed;

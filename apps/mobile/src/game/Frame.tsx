@@ -53,7 +53,9 @@ function Header({ game }: { game: Game }) {
   const { view, active, you, isYou, nameOf, deciderOf, identity, suspense } = game;
   const small = useWindowDimensions().width < 360;
   const isTimeline = isTimelineMode(view.settings.mode);
-  const person = isTimeline ? active : you;
+  // In Prove it the phone lies between the teams, and each half has its own score.
+  const isShared = view.settings.mode === 'proveIt' && game.sharedDevice;
+  const person = isShared ? undefined : isTimeline ? active : you;
   const seconds = view.settings.answerSeconds ?? 0;
   // The new score would give the answer away.
   const result = view.results.find(({ playerId }) => playerId === person?.id);

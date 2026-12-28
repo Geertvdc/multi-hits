@@ -6,6 +6,7 @@ import { Announcement } from './Announcement';
 import { describeGame, useStatePer } from './game';
 import { GameMenu } from './GameMenu';
 import { useMoment } from './Frame';
+import { ProveRound } from './ProveRound';
 import { Results } from './Results';
 import { TimelineRound } from './TimelineRound';
 import type { GameScreenProps } from './types';
@@ -20,6 +21,7 @@ const rounds = {
   whose: WhoseRound,
   teamTimeline: TimelineRound,
   tugOfWar: YearRound,
+  proveIt: ProveRound,
 };
 
 /** Every moment of a game that has started, in every mode and for every player. */
@@ -41,15 +43,18 @@ export function GameScreen(props: GameScreenProps) {
   const showsResults = isOver && (!isRevealed || view.endReason === 'tooFewPlayers' || hasSeenLast);
   const holdsBreath = isRevealed && !showsResults && !hasReached(suspense.step, 'verdict');
 
-  useMoment(`${view.round}-${view.phase}-${showsResults}-${holdsBreath}`, () => {
-    if (showsResults) haptics.success();
-    else if (isRevealed) {
-      if (suspense.isNew && !holdsBreath) {
-        haptics[verdictOf(game).celebrate ? 'success' : 'thud']();
-      }
-    } else if (view.can.some((type) => ['place', 'challenge', 'suggest'].includes(type)))
-      haptics.thud();
-  });
+  useMoment(
+    `${view.round}-${view.phase}-${view.bid?.years}-${view.proving}-${showsResults}-${holdsBreath}`,
+    () => {
+      if (showsResults) haptics.success();
+      else if (isRevealed) {
+        if (suspense.isNew && !holdsBreath) {
+          haptics[verdictOf(game).celebrate ? 'success' : 'thud']();
+        }
+      } else if (view.can.some((type) => ['place', 'challenge', 'suggest', 'bid'].includes(type)))
+        haptics.thud();
+    },
+  );
 
   const Round = rounds[view.settings.mode];
   return (

@@ -28,7 +28,7 @@ type Props = {
   onLeave: () => void;
 };
 
-const MODES = ['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar'] as const;
+const MODES = ['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar', 'proveIt'] as const;
 
 /** Where everybody gathers before a game. */
 export function LobbyScreen({

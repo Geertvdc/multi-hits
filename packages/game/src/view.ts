@@ -28,7 +28,9 @@ export function viewFor(
   const isRevealed = session.phase === 'revealed';
   const can = allowedActions(session, viewerId, context);
 
-  const usesSlots = can.some((type) => ['place', 'challenge', 'suggest'].includes(type));
+  const usesSlots =
+    isTimelineMode(session.settings.mode) &&
+    can.some((type) => ['place', 'challenge', 'suggest'].includes(type));
 
   return {
     settings: session.settings,
@@ -75,6 +77,8 @@ export function viewFor(
     openSlots: usesSlots ? freeSlots(session) : [],
     placement: session.placement,
     challenges: session.challenges,
+    bid: session.bid,
+    proving: session.proving,
     yourAnswer: viewer ? (answerOf(session, viewer.id) ?? answerOf(session, viewerId ?? '')) : null,
     song: isRevealed ? session.song : null,
     results: isRevealed ? session.results : [],

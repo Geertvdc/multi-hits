@@ -74,6 +74,10 @@ test('names are added, checked and remembered', async () => {
   await add('Kim');
   expect(screen.getByLabelText('Records to win')).toHaveProp('aria-valuetext', '8 records');
 
+  // The field stays above the players, or it would slide behind the keyboard.
+  const drawn = JSON.stringify(screen.toJSON());
+  expect(drawn.indexOf('Add a player')).toBeLessThan(drawn.indexOf('Remove Anna'));
+
   await screen.unmount();
   await open();
   expect(await screen.findByRole('button', { name: 'Remove Kim' })).toBeOnTheScreen();
@@ -313,6 +317,31 @@ test('in tug of war the teams guess one after the other, and see the answer toge
   }
   expect(screen.getByText('Put the phone where everyone can see it.')).toBeOnTheScreen();
   expectNoSecrets();
+});
+
+test('in prove it the phone stays in the middle, and every bid has its own time', async () => {
+  await remember({ mode: 'proveIt', rounds: 5, answerSeconds: 30 });
+  await open();
+  await screen.findByRole('button', { name: 'Start the game' });
+  await press('Start the game');
+  expect(screen.getByLabelText('Phone in the middle')).toBeOnTheScreen();
+  await press('We’re ready');
+  expect(await screen.findByRole('button', { name: 'Pause the music' })).toBeOnTheScreen();
+  expectNoSecrets();
+  await press('Open the bidding');
+  await press('Outbid');
+  await press('Prove it!');
+  expect(screen.getByText('B-side said: within 4 years')).toBeOnTheScreen();
+  const { session } = (await loadGame())!;
+  expect(session.deadlineAt).not.toBeNull();
+  expect(session.activePlayerId).toBe('B');
+  await fireEvent.changeText(screen.getByLabelText(/type a year/), String(session.song.year));
+  await press(/^Lock in/);
+  await skipReveal();
+  expect(screen.getByText('Proven!')).toBeOnTheScreen();
+  await press('Next song');
+  // No passing round: the next team opens at once.
+  expect(screen.getByRole('button', { name: 'Open the bidding' })).toBeEnabled();
 });
 
 test('damaged setup data never blocks the game', () => {

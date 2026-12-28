@@ -41,8 +41,15 @@ export function AppText({
   style,
   ...rest
 }: AppTextProps) {
+  const { children } = rest;
+  // Screen readers would glue the words around a line break together: "Phonein themiddle".
+  const spoken =
+    typeof children === 'string' && children.includes('\n')
+      ? children.replaceAll('\n', ' ')
+      : undefined;
   return (
     <Text
+      accessibilityLabel={spoken}
       accessibilityRole={heading ? 'header' : undefined}
       maxFontSizeMultiplier={maxGrowth[variant]}
       style={[typeScale[variant], { color: tones[tone] }, align && { textAlign: align }, style]}

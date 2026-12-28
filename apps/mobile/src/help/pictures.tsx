@@ -160,6 +160,31 @@ export const RopePicture = () => (
   </Panel>
 );
 
+const Shout = ({ team, text }: { team: 'A' | 'B'; text: string }) => (
+  <View style={styles.shout}>
+    <PlayerBadge name={TEAM_NAMES[team]} colour={teamColours[team]} />
+    <AppText variant="heading" heading={false} maxFontSizeMultiplier={1}>
+      {text}
+    </AppText>
+  </View>
+);
+
+export const BidPicture = () => (
+  <Panel decade={1960}>
+    <View style={styles.shouts}>
+      <Shout team="A" text="Within 5 years" />
+      <Shout team="B" text="Within 3!" />
+    </View>
+  </Panel>
+);
+
+export const ProofPicture = () => (
+  <Panel decade={2000}>
+    <Shout team="A" text="Prove it!" />
+    <Sleeve year={1984} seed="p" size={96} />
+  </Panel>
+);
+
 /** Two teammates point at one gap, a third at another. */
 export const AdvicePicture = () => (
   <Panel decade={2010}>
@@ -175,6 +200,17 @@ export const AdvicePicture = () => (
 
 const styles = StyleSheet.create({
   advice: { gap: space.xs },
+  shouts: { gap: space.s },
+  shout: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s,
+    paddingVertical: space.xs,
+    paddingLeft: space.xs,
+    paddingRight: space.m,
+    borderRadius: radii.control,
+    backgroundColor: colours.background,
+  },
   rope: {
     width: 290,
     padding: space.s,

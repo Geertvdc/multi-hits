@@ -9,7 +9,7 @@ import { Reveal } from './Reveal';
 import { byDistance, distanceLabel, stepsLabel } from './wording';
 
 /** In the middle of the crate, so the dial gives no hint. */
-const FIRST_YEAR = 1988;
+export const FIRST_YEAR = 1988;
 
 type Props = { game: Game; onShowResults: (() => void) | undefined };
 

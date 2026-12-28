@@ -29,6 +29,7 @@ export const awardTexts: Record<AwardId, { title: string; line: (value: number) 
     line: (value) => `Guesses ${count(value, 'year')} too early.`,
   },
   mindReader: { title: 'Mind reader', line: (value) => `Knew ${count(value, 'song')}.` },
+  lieDetector: { title: 'Lie detector', line: (value) => `Called ${count(value, 'bluff')}.` },
   pokerFace: { title: 'Poker face', line: (value) => `Fooled the room ${times(value)}.` },
 };
 
