@@ -74,6 +74,10 @@ test('names are added, checked and remembered', async () => {
   await add('Kim');
   expect(screen.getByLabelText('Records to win')).toHaveProp('aria-valuetext', '8 records');
 
+  // The field stays above the players, or it would slide behind the keyboard.
+  const drawn = JSON.stringify(screen.toJSON());
+  expect(drawn.indexOf('Add a player')).toBeLessThan(drawn.indexOf('Remove Anna'));
+
   await screen.unmount();
   await open();
   expect(await screen.findByRole('button', { name: 'Remove Kim' })).toBeOnTheScreen();
@@ -320,7 +324,7 @@ test('in prove it the phone stays in the middle, and every bid has its own time'
   await open();
   await screen.findByRole('button', { name: 'Start the game' });
   await press('Start the game');
-  expect(screen.getByText(/Phone\s+in the\s+middle/)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Phone in the middle')).toBeOnTheScreen();
   await press('We’re ready');
   expect(await screen.findByRole('button', { name: 'Pause the music' })).toBeOnTheScreen();
   expectNoSecrets();

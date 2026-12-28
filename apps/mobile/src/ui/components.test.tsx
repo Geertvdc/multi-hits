@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import {
+  AppText,
   Button,
   Chip,
   PlayerRow,
@@ -151,4 +152,9 @@ test('the space bar chooses, once per press', async () => {
   expect(onChip).toHaveBeenCalledTimes(1);
   expect(onSegment).toHaveBeenCalledWith('b');
   expect(preventDefault).toHaveBeenCalledTimes(3);
+});
+
+test('a poster is read with spaces instead of line breaks', async () => {
+  await render(<AppText variant="hero">{'Phone\nin the\nmiddle'}</AppText>);
+  expect(screen.getByRole('header', { name: 'Phone in the middle' })).toBeOnTheScreen();
 });

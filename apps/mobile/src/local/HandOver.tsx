@@ -91,7 +91,6 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
         <AppText
           variant="hero"
           maxFontSizeMultiplier={1}
-          accessibilityLabel={forAll ? undefined : 'Pass the phone to'}
           style={{ fontSize: poster, lineHeight: poster * 0.97 }}
         >
           {inTheMiddle

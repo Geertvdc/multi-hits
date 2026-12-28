@@ -124,6 +124,41 @@ export function SetupScreen({ setup, onChange, saved, onContinue, onStart, onExi
 
       <View style={styles.group}>
         <AppText variant="display">Who’s in?</AppText>
+        {/* Above the players, so it doesn't slide behind the keyboard as they are added. */}
+        {players.length < MAX_PLAYERS && (
+          <View style={styles.add}>
+            <View style={styles.flex}>
+              <TextField
+                ref={input}
+                label="Add a player"
+                value={draft}
+                placeholder={players.length === 0 ? 'Who goes first?' : 'Name'}
+                error={error}
+                maxLength={16}
+                autoCapitalize="words"
+                autoCorrect={false}
+                autoComplete="off"
+                returnKeyType="done"
+                submitBehavior="submit"
+                onChangeText={(text) => {
+                  setDraft(text);
+                  setError(undefined);
+                }}
+                onSubmitEditing={commit}
+              />
+            </View>
+            <IconButton
+              icon="plus"
+              label="Add player"
+              size={52}
+              disabled={draft.trim() === ''}
+              onPress={() => {
+                if (commit()) input.current?.focus();
+              }}
+              style={styles.plus}
+            />
+          </View>
+        )}
         {inTeams && players.length > 0 && (
           <>
             <AppText variant="small" tone="muted">
@@ -159,40 +194,6 @@ export function SetupScreen({ setup, onChange, saved, onContinue, onStart, onExi
                 <Icon name="close" size={14} colour={colours.textMuted} />
               </Tactile>
             ))}
-          </View>
-        )}
-        {players.length < MAX_PLAYERS && (
-          <View style={styles.add}>
-            <View style={styles.flex}>
-              <TextField
-                ref={input}
-                label="Add a player"
-                value={draft}
-                placeholder={players.length === 0 ? 'Who goes first?' : 'Name'}
-                error={error}
-                maxLength={16}
-                autoCapitalize="words"
-                autoCorrect={false}
-                autoComplete="off"
-                returnKeyType="done"
-                submitBehavior="submit"
-                onChangeText={(text) => {
-                  setDraft(text);
-                  setError(undefined);
-                }}
-                onSubmitEditing={commit}
-              />
-            </View>
-            <IconButton
-              icon="plus"
-              label="Add player"
-              size={52}
-              disabled={draft.trim() === ''}
-              onPress={() => {
-                if (commit()) input.current?.focus();
-              }}
-              style={styles.plus}
-            />
           </View>
         )}
       </View>

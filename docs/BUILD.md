@@ -103,8 +103,9 @@ currentSong(session): Song                               // for the jukebox only
 
 ## Steps
 
-Status, 2026-12-27: all steps are done, tested in browsers. The iPhone app
-compiles in Xcode. Not checked yet: anything on a real phone, Android, and large system text.
+Status, 2026-12-28: all steps are done, tested in browsers. In the iPhone simulator we played single
+rounds of Prove it and Tug of war on one phone, and of Timeline as host of a party with a browser
+guest. Not checked yet: music and anything else on a real phone, Android, and large system text.
 
 0. **Foundation.** Contracts, packages, all dependencies, configuration for web and local network.
 1. **Song list.** Years written by hand and checked with Wikidata; where they differ, decided by hand. Tests for every song. `countSongs`,
