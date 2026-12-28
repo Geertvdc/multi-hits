@@ -45,8 +45,12 @@ export function HandOver({ view, colours, handTo, onTake, onLeave }: Props) {
           : 'A new song is waiting for a place among your records.'
         : 'You are in the middle of a song.'
       : done === 0
-        ? 'You guess first. Keep the year to yourself!'
-        : `${done} of ${view.players.length} have had their turn. No peeking!`;
+        ? team
+          ? 'You guess first. Whisper, or the others will hear the year!'
+          : 'You guess first. Keep the year to yourself!'
+        : team
+          ? 'The other team has guessed. No peeking!'
+          : `${done} of ${view.players.length} have had their turn. No peeking!`;
 
   return (
     <View style={styles.fill}>

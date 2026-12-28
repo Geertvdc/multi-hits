@@ -45,7 +45,7 @@ const code = z
   );
 
 const settings = z.strictObject({
-  mode: z.enum(['timeline', 'year', 'whose', 'teamTimeline']),
+  mode: z.enum(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar']),
   songsToWin: z.int().min(LIMITS.songsToWin.min).max(LIMITS.songsToWin.max),
   rounds: z.int().min(LIMITS.rounds.min).max(LIMITS.rounds.max),
   decades: z

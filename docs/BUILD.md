@@ -16,6 +16,7 @@ It was reviewed step by step by a critic before building; the rules below includ
 | Closest year  | 2 to 12 | Everyone guesses the year at once; closer is more points                    |
 | Whose song?   | 3 to 12 | Everyone picks favourites beforehand; guess who picked the song. Party only |
 | Team Timeline | 3 to 12 | Two teams with one timeline each; members take turns to decide              |
+| Tug of war    | 2 to 12 | Two teams guess the year; the closest pulls the rope                        |
 
 ## Architecture
 
@@ -85,6 +86,10 @@ currentSong(session): Song                               // for the jukebox only
   when the time is up. On one phone the team that holds it acts as a whole.
 - **Leaving a team:** the team keeps its records and plays on. The game ends when a team is empty.
 - **Winning as a team:** every member gets the win. Awards still go to people: to whoever decided.
+- **Tug of war:** everybody guesses, and the rounded average is the team's year. On one phone a team
+  enters one year. The closest team pulls one step, or two when that year is exactly right; equally
+  close pulls nothing. Four steps ahead wins at once. Otherwise the lead after the last round wins,
+  with encores as in Closest year. The rope is the difference between the steps of both teams.
 - **Late joiners** wait in the lobby list and play in the next game.
 - **Rounds:** every action carries its round. Late ones are ignored.
 - **Secrets:** a song's ID, address, title, artist and year are secret until the reveal, also in logs

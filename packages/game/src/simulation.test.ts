@@ -176,12 +176,13 @@ function playGame(mode: Mode, seed: number): string {
   throw new Error(`${mode} game ${seed} did not end.`);
 }
 
-test.each(['timeline', 'year', 'whose', 'teamTimeline'] as const)(
+test.each(['timeline', 'year', 'whose', 'teamTimeline', 'tugOfWar'] as const)(
   `${GAMES} random games of %s keep to the rules and end`,
   (mode) => {
     const reasons = new Set(Array.from({ length: GAMES }, (_, seed) => playGame(mode, seed + 1)));
-    const usual = isTimelineMode(mode) ? 'target' : 'rounds';
-    expect([...reasons].sort()).toEqual(['songsOut', 'tooFewPlayers', usual].sort());
+    const usual =
+      mode === 'tugOfWar' ? ['target', 'rounds'] : [isTimelineMode(mode) ? 'target' : 'rounds'];
+    expect([...reasons].sort()).toEqual(['songsOut', 'tooFewPlayers', ...usual].sort());
   },
   60_000,
 );

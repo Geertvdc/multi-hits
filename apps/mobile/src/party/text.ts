@@ -1,5 +1,5 @@
 import { neededSongs } from '@multi-hits/catalog';
-import { isTimelineMode, LIMITS, type Settings } from '@multi-hits/game';
+import { isTimelineMode, LIMITS, ROPE_STEPS, type Settings } from '@multi-hits/game';
 import type { PlaybackProblem, RoomPlayer, RoomView } from '@multi-hits/protocol';
 
 import { MODE_NAMES, musicText, shortage } from '../game/mix';
@@ -136,7 +136,11 @@ export function settingsText({ settings, matchingSongs }: RoomView): SettingsTex
   const { mode, songsToWin, rounds, mix, answerSeconds } = settings;
   return {
     title: MODE_NAMES[mode],
-    length: isTimelineMode(mode) ? `First to ${songsToWin} records` : `${rounds} rounds`,
+    length: isTimelineMode(mode)
+      ? `First to ${songsToWin} records`
+      : mode === 'tugOfWar'
+        ? `${ROPE_STEPS} steps to win, ${rounds} rounds at most`
+        : `${rounds} rounds`,
     time: answerSeconds === null ? 'No time limit' : `${answerSeconds} seconds each`,
     songs:
       mode === 'whose'

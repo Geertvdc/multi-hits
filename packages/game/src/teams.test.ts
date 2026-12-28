@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
   type PlayerSeat,
   removePlayer,
+  ROPE_STEPS,
   type Session,
   setOnline,
   type TeamId,
@@ -158,5 +159,77 @@ describe('playing', () => {
     expect(view).toMatchObject({ endReason: 'target', winnerIds: ['B'] });
     expect(winningPeople(view)).toEqual(['bob', 'dee']);
     expect(session.history[0]).toMatchObject({ activePlayerId: 'ann', songWinnerId: 'bob' });
+  });
+});
+
+describe('Tug of war', () => {
+  const years = [1985, 1986, 1987, 1988, 1989, 1984, 1983, 1982];
+  const pull = () =>
+    start(
+      { mode: 'tugOfWar', rounds: 5 },
+      SEATS,
+      years.map((year) => song(year)),
+    );
+  const guess = (session: Session, by: string, year: number, context = {}) =>
+    act(session, by, { type: 'guessYear', year }, context);
+  const all = (session: Session, a: number, b: number) =>
+    guess(guess(session, 'A', a, SHARED), 'B', b, SHARED);
+  const steps = (session: Session) => see(session, null).players.map(({ score }) => score);
+
+  test('everyone guesses and the average of the team counts', () => {
+    let session = guess(pull(), 'ann', 1980);
+    expect(codeOf(() => guess(session, 'ann', 1985))).toBe('alreadyAnswered');
+    expect(see(session, 'ann')).toMatchObject({ yourAnswer: 1980, can: [] });
+    // A teammate only sees that Ann is ready.
+    expect(see(session, 'cas')).toMatchObject({ yourAnswer: null, can: ['guessYear'] });
+    expect(see(session, 'cas').teams[0]!.members).toEqual([
+      { id: 'ann', name: 'ann', online: true, answered: true },
+      { id: 'cas', name: 'cas', online: true, answered: false },
+    ]);
+
+    session = guess(guess(session, 'cas', 1986), 'bob', 1984);
+    expect(see(session, null).players.map(({ answered }) => answered)).toEqual([true, false]);
+    // One wild guess hurts everybody.
+    session = guess(session, 'dee', 1950);
+    const view = see(session, null);
+    expect(view.phase).toBe('revealed');
+    expect(view.results).toEqual([
+      { playerId: 'A', answer: 1983, correct: false, points: 1 },
+      { playerId: 'B', answer: 1967, correct: false, points: 0 },
+    ]);
+    expect(view.teams[1]!.members.map((member) => member.guess)).toEqual([1984, 1950]);
+  });
+
+  test('spot on pulls two steps, equally close pulls none', () => {
+    const exact = all(pull(), 1985, 1986);
+    expect(steps(exact)).toEqual([2, 0]);
+    expect(steps(all(next(exact), 1985, 1987))).toEqual([2, 0]);
+  });
+
+  test('ends when the rope is over the line', () => {
+    let session = all(pull(), 1985, 1980);
+    expect(see(session, null).endReason).toBeNull();
+    session = all(next(session), 1986, 1980);
+    expect(steps(session)).toEqual([ROPE_STEPS, 0]);
+    expect(see(session, null)).toMatchObject({ endReason: 'target', winnerIds: ['A'] });
+  });
+
+  test('without that, the team that is ahead after the last round wins', () => {
+    let session = pull();
+    for (const [index, year] of years.slice(0, 5).entries()) {
+      session = index % 2 ? all(session, year + 9, year + 1) : all(session, year + 1, year + 9);
+      if (index < 4) session = next(session);
+    }
+    expect(steps(session)).toEqual([3, 2]);
+    expect(see(session, null)).toMatchObject({ endReason: 'rounds', winnerIds: ['A'] });
+  });
+
+  test('does not wait long for a member who is gone, and not at all for one who left', () => {
+    let session = pull();
+    for (const id of ['ann', 'bob']) session = guess(session, id, 1985);
+    session = setOnline(session, 'cas', false, NOW);
+    session = removePlayer(session, 'dee', NOW);
+    expect(see(session, null).phase).toBe('answering');
+    expect(see(session, null, { now: NOW + 31_000 }).phase).toBe('revealed');
   });
 });

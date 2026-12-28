@@ -483,6 +483,34 @@ async function teamParty() {
   await shoot(host, 'results-teams');
   await host.click('button', 'Play again');
   await ben.see('4 players in');
+
+  step('Tug of war, to the end');
+  await chooseTeamGame(host, 'Tug of war');
+  while (await host.has('button', 'Rounds at most: less')) {
+    await host.click('button', 'Rounds at most: less');
+  }
+  await host.click('button', 'Done');
+  await host.click('button', 'Start the game');
+  await ben.see(/Which year/);
+  await shoot(ben, 'tug-question');
+  // 1978, 1968, 1978 and 1988: whatever the teams are, the averages differ from most guesses.
+  for (const [index, page] of four.entries()) {
+    await page.click('button', index === 3 ? '10 years later' : '10 years earlier');
+    if (index === 1) await page.click('button', '10 years earlier');
+    if (index === 3) await page.click('button', '10 years earlier');
+    await page.click('button', /^Lock in/);
+  }
+  await host.until('the answer', async () => {
+    await host.skipReveal();
+    return host.has('button', 'Next song');
+  });
+  await host.see('You 1978');
+  await shoot(host, 'tug-answer');
+  await play(four);
+  await host.see(/over the line|on the rope|level/i);
+  await shoot(host, 'results-tug');
+  await host.click('button', 'Play again');
+  await ben.see('4 players in');
 }
 
 async function outage({ host, bram, zoe }) {

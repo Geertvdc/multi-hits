@@ -17,7 +17,15 @@ import {
   type SessionTeam,
   type ViewContext,
 } from './state';
-import { isTeamMode, isTimelineMode, sideOf, TEAM_NAMES, withMembers } from './teams';
+import {
+  everyoneAnswers,
+  isTeamMode,
+  isTimelineMode,
+  membersToAnswer,
+  sideOf,
+  TEAM_NAMES,
+  withMembers,
+} from './teams';
 import { LIMITS, type Action, type PlayerSeat, type Settings } from './types';
 
 /** Years that can be guessed in Closest year. */
@@ -114,11 +122,12 @@ export function applyAction(
   const { now } = context;
   const session = settle(before, now);
   const sideId = sideOf(session, actorId, context.sharedDevice);
+  const answererId = sideId !== null && everyoneAnswers(session.settings.mode) ? actorId : sideId;
   if (!allowedActions(session, actorId, context).includes(action.type)) {
-    throw refusal(session, sideId, action.type);
+    throw refusal(session, answererId, action.type);
   }
   if (action.type === 'suggest') return suggest(session, actorId!, action.answer);
-  return settle(perform(session, sideId, action, now), now);
+  return settle(perform(session, answererId, action, now), now);
 }
 
 /** Replaces what this member said before. */
@@ -231,6 +240,7 @@ function withoutMember(before: Session, memberId: string): Session {
     {
       ...before,
       suggestions: before.suggestions.filter(({ playerId }) => playerId !== memberId),
+      answers: before.answers.filter(({ playerId }) => playerId !== memberId),
     },
     (members) => members.filter(({ id }) => id !== memberId),
   );
@@ -308,8 +318,10 @@ export const currentSong = (session: Session): Song => session.song;
 export function settle(session: Session, now: number): Session {
   if (isOver(session) || session.phase === 'revealed') return session;
   const isLate = session.deadlineAt !== null && now >= session.deadlineAt;
-  const isWaiting = session.players.some(
-    (player) => canAnswer(session, player) && !isAbsent(player, now),
+  const isWaiting = session.players.some((player) =>
+    everyoneAnswers(session.settings.mode)
+      ? membersToAnswer(session, player.id).some((member) => !isAbsent(member, now))
+      : canAnswer(session, player) && !isAbsent(player, now),
   );
   return isLate || !isWaiting ? reveal(session) : session;
 }

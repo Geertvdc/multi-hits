@@ -3,6 +3,7 @@ import {
   isTimelineMode,
   LIMITS,
   type Mode,
+  ROPE_STEPS,
   type Settings,
   suggestedLength,
 } from '@multi-hits/game';
@@ -32,6 +33,7 @@ const EXPLANATIONS: Record<Mode, string> = {
   whose: 'Everyone picks favourites. Then guess whose song is playing.',
   teamTimeline:
     'Each team fills one timeline together. You take turns to decide, and the other team can steal.',
+  tugOfWar: `Both teams guess the year. The closest pulls the rope a step, or two when it’s spot on. ${ROPE_STEPS} steps ahead wins.`,
 };
 
 export interface SettingsEditorProps {
@@ -246,10 +248,14 @@ function Length({ settings, playerCount, disabled, onChange }: LengthProps) {
       />
     );
   }
+  const isTug = settings.mode === 'tugOfWar';
   return (
     <Stepper
-      label="Rounds"
-      hint={suggest(settings.rounds, suggestion.rounds) ?? 'One song per round'}
+      label={isTug ? 'Rounds at most' : 'Rounds'}
+      hint={
+        suggest(settings.rounds, suggestion.rounds) ??
+        (isTug ? 'It can be over sooner' : 'One song per round')
+      }
       value={settings.rounds}
       {...LIMITS.rounds}
       describe={(value) => `${value} rounds`}

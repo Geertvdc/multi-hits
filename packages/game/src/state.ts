@@ -1,7 +1,7 @@
 import type { Song } from '@multi-hits/catalog';
 
 import type { RevealedSong } from './awards';
-import { isTimelineMode } from './teams';
+import { everyoneAnswers, isTimelineMode, membersToAnswer } from './teams';
 import type { EndReason, RoundResult, SessionView, Settings, TeamId } from './types';
 
 /** After this long, an offline player counts as having passed. */
@@ -60,7 +60,7 @@ export interface Session {
   readonly placement: number | null;
   readonly challenges: readonly { readonly playerId: string; readonly slot: number }[];
   readonly passed: readonly string[];
-  /** Closest year and Whose song only. */
+  /** Every mode without a timeline. In Tug of war these are from members, not teams. */
   readonly answers: readonly { readonly playerId: string; readonly answer: number | string }[];
   /** Teams only: what members would answer, for their own team. */
   readonly suggestions: readonly { readonly playerId: string; readonly answer: number | null }[];
@@ -106,8 +106,10 @@ export const findPlayer = (session: Session, id: string | null): SessionPlayer |
   session.players.find((player) => player.id === id);
 
 /** Offline for so long that the game no longer waits. */
-export const isAbsent = ({ offlineSince }: SessionPlayer, now: number): boolean =>
-  offlineSince !== null && now - offlineSince >= OFFLINE_GRACE_MS;
+export const isAbsent = (
+  { offlineSince }: Pick<SessionPlayer, 'offlineSince'>,
+  now: number,
+): boolean => offlineSince !== null && now - offlineSince >= OFFLINE_GRACE_MS;
 
 export const scoreOf = (session: Session, player: SessionPlayer): number =>
   isTimelineMode(session.settings.mode) ? player.timeline.length : player.points;
@@ -138,6 +140,7 @@ export function canAnswer(session: Session, player: SessionPlayer): boolean {
   if (isOver(session)) return false;
   if (session.phase === 'challenging') return canChallenge(session, player);
   if (session.phase === 'revealed') return false;
+  if (everyoneAnswers(session.settings.mode)) return membersToAnswer(session, player.id).length > 0;
   return isTimelineMode(session.settings.mode)
     ? player.id === session.activePlayerId
     : !session.answers.some(({ playerId }) => playerId === player.id);

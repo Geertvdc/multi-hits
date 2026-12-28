@@ -29,7 +29,12 @@ export interface LocalSetup {
 
 export const SETUP_KEY = 'multi-hits/local-setup/v1';
 /** What can be played on one phone. */
-export const LOCAL_MODES = ['timeline', 'year', 'teamTimeline'] as const satisfies readonly Mode[];
+export const LOCAL_MODES = [
+  'timeline',
+  'year',
+  'teamTimeline',
+  'tugOfWar',
+] as const satisfies readonly Mode[];
 export const MAX_PLAYERS = LIMITS.players.year.max;
 
 export const EMPTY_SETUP: LocalSetup = {

@@ -1,6 +1,6 @@
 import { GameError } from './errors';
 import { canAnswer, findPlayer, isOver, type Session, type ViewContext } from './state';
-import { decides, isTimelineMode, sideOf } from './teams';
+import { decides, everyoneAnswers, isTimelineMode, membersToAnswer, sideOf } from './teams';
 import type { ActionType } from './types';
 
 /** The only place that decides who may do what. Both `applyAction` and `viewFor` use it. */
@@ -33,7 +33,10 @@ export function allowedActions(
   }
 
   if (player && canAnswer(session, player)) {
-    if (!decides(session, actorId!, player.id)) allowed.push('suggest');
+    if (everyoneAnswers(mode)) {
+      const isWaitedFor = membersToAnswer(session, player.id).some(({ id }) => id === actorId);
+      if (isWaitedFor || actorId === player.id) allowed.push('guessYear');
+    } else if (!decides(session, actorId!, player.id)) allowed.push('suggest');
     else if (session.phase === 'challenging') allowed.push('challenge', 'pass');
     else if (onTimeline) allowed.push('place');
     else allowed.push(mode === 'year' ? 'guessYear' : 'guessOwner');
@@ -48,7 +51,7 @@ export function allowedActions(
 
 /**
  * Explains why an action is not in `allowedActions`.
- * @param sideId The player, or the team of whoever acts.
+ * @param sideId Whose answer it would be: the player, their team, or a member who answers alone.
  */
 export function refusal(session: Session, sideId: string | null, type: ActionType): GameError {
   if (isOver(session)) return new GameError('gameOver');

@@ -11,7 +11,7 @@ import {
   type SessionPlayer,
   type ViewContext,
 } from './state';
-import { captainOf, isTimelineMode, sideOf } from './teams';
+import { captainOf, everyoneAnswers, isTimelineMode, membersToAnswer, sideOf } from './teams';
 import type { SessionView } from './types';
 
 /**
@@ -48,24 +48,34 @@ export function viewFor(
       answered: isDone(session, player),
       online: player.offlineSince === null,
     })),
-    teams: session.teams.map(({ id, members }) => ({
-      id,
-      captainId: captainOf(session, id),
-      members: members.map((member) => {
-        const said = session.suggestions.find(({ playerId }) => playerId === member.id);
-        return {
-          id: member.id,
-          name: member.name,
-          online: member.offlineSince === null,
-          ...(said && id === viewer?.id ? { suggestion: said.answer } : {}),
-        };
-      }),
-    })),
+    teams: session.teams.map(({ id, members }) => {
+      const waitsFor =
+        session.phase === 'answering' && everyoneAnswers(session.settings.mode)
+          ? membersToAnswer(session, id)
+          : [];
+      return {
+        id,
+        captainId: captainOf(session, id),
+        members: members.map((member) => {
+          const said = session.suggestions.find(({ playerId }) => playerId === member.id);
+          return {
+            id: member.id,
+            name: member.name,
+            online: member.offlineSince === null,
+            answered: !waitsFor.includes(member),
+            ...(isRevealed && everyoneAnswers(session.settings.mode)
+              ? { guess: yearOf(session, member.id) }
+              : {}),
+            ...(said && id === viewer?.id ? { suggestion: said.answer } : {}),
+          };
+        }),
+      };
+    }),
     activePlayerId: session.activePlayerId,
     openSlots: usesSlots ? freeSlots(session) : [],
     placement: session.placement,
     challenges: session.challenges,
-    yourAnswer: viewer ? answerOf(session, viewer.id) : null,
+    yourAnswer: viewer ? (answerOf(session, viewer.id) ?? answerOf(session, viewerId ?? '')) : null,
     song: isRevealed ? session.song : null,
     results: isRevealed ? session.results : [],
     songWinnerId: isRevealed ? session.songWinnerId : null,
@@ -98,6 +108,11 @@ function isDone(session: Session, player: SessionPlayer): boolean {
     return player.id !== session.activePlayerId && player.tokens === 0;
   }
   return !canAnswer(session, player);
+}
+
+function yearOf({ answers }: Session, id: string): number | null {
+  const answer = answers.find(({ playerId }) => playerId === id)?.answer;
+  return typeof answer === 'number' ? answer : null;
 }
 
 function answerOf(session: Session, id: string): number | string | null {

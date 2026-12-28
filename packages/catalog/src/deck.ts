@@ -5,7 +5,7 @@ import { favouritesOrder } from './whose';
 
 /** The part of the game settings that decides which songs are played. */
 export interface DeckSettings {
-  readonly mode: 'timeline' | 'year' | 'whose' | 'teamTimeline';
+  readonly mode: 'timeline' | 'year' | 'whose' | 'teamTimeline' | 'tugOfWar';
   readonly decades: readonly number[];
   readonly genres: readonly Genre[];
   readonly mix: 'catalogue' | 'taste';

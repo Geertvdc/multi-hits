@@ -674,3 +674,50 @@ describe('team timeline on your own phone', () => {
     expect(screen.getByText('Nobody is left in the other team.')).toBeOnTheScreen();
   });
 });
+
+describe('tug of war', () => {
+  const table = () =>
+    begin(
+      { mode: 'tugOfWar', rounds: 5 },
+      [1985, 1995, 2005, 2010],
+      [
+        { ...seat('Anna'), team: 'A' },
+        { ...seat('Bram'), team: 'B' },
+        { ...seat('Kim'), team: 'A' },
+      ],
+    );
+  const guess = (session: Session, id: string, year: number) =>
+    applyAction(session, id, { type: 'guessYear', year }, context);
+
+  test('shows who is ready, but no guesses, and then how the average came about', async () => {
+    await render(<Table start={guess(table(), 'anna', 1981)} viewer="kim" />);
+    expect(screen.getByLabelText(/^The rope is in the middle/)).toBeOnTheScreen();
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/1981/);
+    await fireEvent.changeText(screen.getByLabelText(/type a year/), '1987');
+    await press('Lock in 1987');
+    expect(screen.getByLabelText(/^Guesses. Anna is ready, Kim is ready, Bram/)).toBeOnTheScreen();
+    expect(screen.getByText('Waiting for Bram')).toBeOnTheScreen();
+
+    const waiting = latest;
+    await screen.unmount();
+    await render(<Table start={guess(waiting, 'bram', 1980)} viewer="kim" freshAnswer />);
+    await skipReveal();
+    expect(screen.getByText('You pull!')).toBeOnTheScreen();
+    expect(screen.getByText('You were 1 year off, against 5 years.')).toBeOnTheScreen();
+    expect(screen.getByText('Anna 1981, You 1987')).toBeOnTheScreen();
+    expect(screen.getByLabelText('The rope is 1 of 4 steps towards A-side.')).toBeOnTheScreen();
+  });
+
+  test('on one phone each team enters one year', async () => {
+    await render(<Table start={table()} viewer="shared" />);
+    for (const year of ['1985', '1985']) {
+      await fireEvent.changeText(screen.getByLabelText(/type a year/), year);
+      await press(`Lock in ${year}`);
+    }
+    await skipReveal();
+    expect(screen.getByText('Stuck!')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Both teams were exactly right, so the rope stays where it is.'),
+    ).toBeOnTheScreen();
+  });
+});

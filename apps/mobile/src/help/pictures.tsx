@@ -1,8 +1,9 @@
+import { ROPE_STEPS, TEAM_NAMES } from '@multi-hits/game';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { colours, decadeThemes, radii, space, teamColours, type Decade } from '../theme';
-import { AppText, Icon, PlayerBadge, Sleeve, TokenPips, Vinyl } from '../ui';
+import { AppText, Icon, PlayerBadge, Rope, Sleeve, TokenPips, Vinyl } from '../ui';
 
 /** Pictures say nothing new, so screen readers skip them and read the text of the card. */
 function Panel({ decade, children }: { decade: Decade; children: ReactNode }) {
@@ -151,6 +152,14 @@ export const TeamsPicture = () => (
   </Panel>
 );
 
+export const RopePicture = () => (
+  <Panel decade={1980}>
+    <View style={styles.rope}>
+      <Rope lead={2} steps={ROPE_STEPS} names={TEAM_NAMES} />
+    </View>
+  </Panel>
+);
+
 /** Two teammates point at one gap, a third at another. */
 export const AdvicePicture = () => (
   <Panel decade={2010}>
@@ -166,6 +175,12 @@ export const AdvicePicture = () => (
 
 const styles = StyleSheet.create({
   advice: { gap: space.xs },
+  rope: {
+    width: 290,
+    padding: space.s,
+    borderRadius: radii.control,
+    backgroundColor: colours.background,
+  },
   panel: {
     height: 172,
     flexDirection: 'row',

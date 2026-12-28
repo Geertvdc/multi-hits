@@ -1,4 +1,4 @@
-import { isTimelineMode } from '@multi-hits/game';
+import { everyoneAnswers, isTimelineMode } from '@multi-hits/game';
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -85,7 +85,7 @@ function Header({ game }: { game: Game }) {
         </AppText>
       </View>
       {isTimeline && person && <Tokens count={person.tokens} />}
-      {!isTimeline && person && (
+      {!isTimeline && view.settings.mode !== 'tugOfWar' && person && (
         <View accessible accessibilityLabel={`${score} points`} style={styles.points}>
           <AppText variant="heading" heading={false}>
             {score}
@@ -152,9 +152,13 @@ export function Note({ children }: { children: ReactNode }) {
   );
 }
 
+/** Everybody who answers: people, or teams when one member decides. */
+const answerers = ({ settings, players, teams }: Game['view']) =>
+  everyoneAnswers(settings.mode) ? teams.flatMap(({ members }) => members) : players;
+
 /** Who the game is waiting for, without a list of ten names. */
 export function waitingLabel({ view, isYou }: Game): string {
-  const waiting = view.players.filter(({ answered, online }) => !answered && online);
+  const waiting = answerers(view).filter(({ answered, online }) => !answered && online);
   if (waiting.length === 0) return 'Here comes the answer';
   if (waiting.length > 3) return `Waiting for ${waiting.length} players`;
   return `Waiting for ${listNames(waiting.map(({ id, name }) => (isYou(id) ? 'you' : name)))}`;
@@ -163,20 +167,21 @@ export function waitingLabel({ view, isYou }: Game): string {
 /** Who has answered already, small enough for twelve players. */
 export function Progress({ game, title }: { game: Game; title: string }) {
   const { view, identity } = game;
-  const done = view.players.filter(({ answered }) => answered).length;
+  const people = answerers(view);
+  const done = people.filter(({ answered }) => answered).length;
   return (
     <View
       accessible
-      accessibilityLabel={`${title}. ${view.players
+      accessibilityLabel={`${title}. ${people
         .map(({ name, answered }) => `${name} ${answered ? 'is ready' : 'is still thinking'}`)
         .join(', ')}`}
       style={styles.progress}
     >
       <AppText variant="strong">
-        {title} · {done} of {view.players.length}
+        {title} · {done} of {people.length}
       </AppText>
       <View style={styles.badges}>
-        {view.players.map(({ id, answered, online }) => (
+        {people.map(({ id, answered, online }) => (
           <View key={id} style={!answered && styles.thinking}>
             <PlayerBadge {...identity(id)} offline={!online} />
             {answered && (
@@ -221,7 +226,7 @@ export function Outcome({
       <PlayerBadge name={name} colour={colour} />
       <View style={styles.name}>
         <AppText variant="strong" numberOfLines={1}>
-          {isYou(playerId) ? 'You' : name}
+          {isYou(playerId) ? (playerId === game.team?.id ? 'Your team' : 'You') : name}
         </AppText>
         <AppText variant="small" tone="muted">
           {detail}
