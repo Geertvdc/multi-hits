@@ -7,6 +7,8 @@
   },
   "scripts": {
     "mobile": "pnpm --filter @multi-hits/mobile start",
+    "party": "pnpm --filter @multi-hits/mobile build:web && pnpm --filter @multi-hits/server start",
+    "test:party": "node apps/mobile/e2e/party.mjs",
     "format": "prettier --write .",
     "check": "pnpm run \"/^check:/\"",
     "check:format": "prettier --check .",
@@ -15,6 +17,10 @@
     "check:test": "pnpm -r test"
   },
   "devDependencies": {
-    "prettier": "3.10.3"
+    "eslint": "^9.39.5",
+    "prettier": "3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
   }
 }

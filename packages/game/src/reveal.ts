@@ -1,0 +1,135 @@
+import { ENCORE_ROUNDS } from '@multi-hits/catalog';
+
+import { insertByYear, isCorrectSlot, yearPoints } from './rules';
+import { findPlayer, ownersOf, scoreOf, type Session } from './state';
+import type { EndReason, RoundResult } from './types';
+
+/** Shows the answer, hands out the song or the points, and ends the game when it is time. */
+export function reveal(session: Session): Session {
+  const scored =
+    session.settings.mode === 'timeline'
+      ? scoreTimeline(session)
+      : session.settings.mode === 'year'
+        ? scoreYear(session)
+        : scoreWhose(session);
+  const revealed: Session = {
+    ...scored,
+    phase: 'revealed',
+    deadlineAt: null,
+    history: [
+      ...scored.history,
+      {
+        turn: scored.turn,
+        year: scored.song.year,
+        activePlayerId: scored.activePlayerId,
+        songWinnerId: scored.songWinnerId,
+        bets: scored.challenges,
+        ownerIds: scored.ownerIds,
+        results: scored.results,
+        bonusAwarded: false,
+      },
+    ],
+  };
+  const reason = endReason(revealed);
+  return reason ? finish(revealed, reason) : revealed;
+}
+
+/** Ends the game. Whoever leads now wins; an equal score is a draw. */
+export function finish(session: Session, reason: EndReason): Session {
+  return { ...session, deadlineAt: null, endReason: reason, winnerIds: leaderIds(session) };
+}
+
+function leaderIds(session: Session): string[] {
+  const scores = session.players.map((player) => scoreOf(session, player));
+  const best = Math.max(...scores);
+  return session.players.filter((_, index) => scores[index] === best).map(({ id }) => id);
+}
+
+/** Why the game is over after this reveal, or null when another song follows. */
+export function endReason(session: Session): EndReason | null {
+  const { mode, songsToWin, rounds } = session.settings;
+  if (mode === 'timeline') {
+    if (session.players.some(({ timeline }) => timeline.length >= songsToWin)) return 'target';
+  } else if (session.turn >= rounds) {
+    const hasEncore =
+      session.turn < rounds + ENCORE_ROUNDS &&
+      session.deck.length > 0 &&
+      leaderIds(session).length > 1;
+    return hasEncore ? null : 'rounds';
+  }
+  return session.deck.length === 0 ? 'songsOut' : null;
+}
+
+function scoreTimeline(session: Session): Session {
+  const { song, placement, challenges } = session;
+  const active = findPlayer(session, session.activePlayerId)!;
+  // The active player goes first, so they win when a challenger is right as well.
+  const guesses = [{ playerId: active.id, slot: placement }, ...challenges];
+  const isCorrect = (slot: number | null) =>
+    slot !== null && isCorrectSlot(active.timeline, song, slot);
+  const songWinnerId = guesses.find(({ slot }) => isCorrect(slot))?.playerId ?? null;
+
+  return {
+    ...session,
+    songWinnerId,
+    results: guesses.map(({ playerId, slot }) => ({
+      playerId,
+      answer: slot,
+      correct: isCorrect(slot),
+      points: playerId === songWinnerId ? 1 : 0,
+    })),
+    players: session.players.map((player) =>
+      player.id === songWinnerId
+        ? { ...player, timeline: insertByYear(player.timeline, song) }
+        : player,
+    ),
+    discarded: songWinnerId === null ? [...session.discarded, song] : session.discarded,
+  };
+}
+
+const answerOf = (session: Session, id: string) =>
+  session.answers.find(({ playerId }) => playerId === id)?.answer ?? null;
+
+function scoreYear(session: Session): Session {
+  const { year } = session.song;
+  return addPoints(
+    session,
+    session.players.map(({ id }) => {
+      const answer = answerOf(session, id);
+      return {
+        playerId: id,
+        answer,
+        correct: answer === year,
+        points: typeof answer === 'number' ? yearPoints(answer, year) : 0,
+      };
+    }),
+  );
+}
+
+function scoreWhose(session: Session): Session {
+  const ownerIds = ownersOf(session.players, session.song);
+  const isRight = (id: string) => ownerIds.includes(String(answerOf(session, id)));
+  const others = session.players.filter(({ id }) => !ownerIds.includes(id));
+  const right = others.filter(({ id }) => isRight(id)).length;
+  const ownerPoints = right > 0 && right < others.length ? 2 : 0;
+
+  const results = session.players.map(({ id }) => ({
+    playerId: id,
+    answer: answerOf(session, id),
+    correct: isRight(id),
+    points: ownerIds.includes(id) ? ownerPoints : isRight(id) ? 2 : 0,
+  }));
+  return { ...addPoints(session, results), ownerIds };
+}
+
+function addPoints(session: Session, results: readonly RoundResult[]): Session {
+  return {
+    ...session,
+    results,
+    players: session.players.map((player, index) => ({
+      ...player,
+      points: player.points + results[index]!.points,
+    })),
+    discarded: [...session.discarded, session.song],
+  };
+}

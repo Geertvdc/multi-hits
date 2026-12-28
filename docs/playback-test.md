@@ -5,6 +5,7 @@ Answers one question: can our app start songs in Spotify without giving the answ
 ## Before you start
 
 - Xcode is installed and opened once, with iOS support added.
+- CocoaPods is installed: `brew install cocoapods`.
 - You are signed in with your Apple account under Xcode → Settings → Accounts. A free account works.
 - The iPhone has Spotify installed and signed in to a Premium account.
 - That Spotify account owns the Spotify app registration, or is added under User Management.

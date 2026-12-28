@@ -1,0 +1,476 @@
+1954|Bill Haley & His Comets|Rock Around the Clock|rock
+1955|Chuck Berry|Maybellene|rock
+1955|Little Richard|Tutti Frutti|rock
+1956|Elvis Presley|Heartbreak Hotel|rock
+1956!|Elvis Presley|Hound Dog|rock
+1956|Johnny Cash|I Walk the Line|rock
+1956!|Frank Sinatra|I've Got You Under My Skin|pop
+1957|Elvis Presley|Jailhouse Rock|rock
+1957|Jerry Lee Lewis|Great Balls of Fire|rock
+1957|Buddy Holly|Peggy Sue|rock
+1957|Paul Anka|Diana|pop
+1957!|Sam Cooke|You Send Me|soul-rnb
+1958|Chuck Berry|Johnny B. Goode|rock
+1958!|Ritchie Valens|La Bamba|rock
+1958|The Everly Brothers|All I Have to Do Is Dream|pop
+1958|Peggy Lee|Fever|pop
+1959|Ray Charles|What'd I Say|soul-rnb
+1959!|Bobby Darin|Mack the Knife|pop
+1959|Dion & The Belmonts|A Teenager in Love|pop
+1960!|Chubby Checker|The Twist|rock
+1960!|Etta James|At Last|soul-rnb
+1960!|Roy Orbison|Only the Lonely|rock
+1961|Ben E. King|Stand by Me|soul-rnb
+1961|Elvis Presley|Can't Help Falling in Love|pop
+1961|Del Shannon|Runaway|rock
+1961!|Ray Charles|Hit the Road Jack|soul-rnb
+1961|The Marvelettes|Please Mr. Postman|soul-rnb
+1962|The Beatles|Love Me Do|rock
+1962|Booker T. & the M.G.'s|Green Onions|soul-rnb
+1963|The Beatles|She Loves You|rock
+1963!|Johnny Cash|Ring of Fire|rock
+1963|The Ronettes|Be My Baby|pop
+1963!|The Kingsmen|Louie Louie|rock
+1963!|Dusty Springfield|I Only Want to Be with You|pop
+1964!|The Animals|The House of the Rising Sun|rock
+1964|Roy Orbison|Oh, Pretty Woman|rock
+1964|The Kinks|You Really Got Me|rock
+1964|The Supremes|Baby Love|soul-rnb
+1964|The Temptations|My Girl|soul-rnb
+1965|The Rolling Stones|(I Can't Get No) Satisfaction|rock
+1965|Bob Dylan|Like a Rolling Stone|rock
+1965|The Beatles|Yesterday|pop
+1965|James Brown|I Got You (I Feel Good)|soul-rnb
+1965!|Four Tops|I Can't Help Myself (Sugar Pie, Honey Bunch)|soul-rnb
+1965|The Who|My Generation|rock
+1965|Sonny & Cher|I Got You Babe|pop
+1965!|The Mamas & The Papas|California Dreamin'|pop
+1966|The Beach Boys|Good Vibrations|pop,rock
+1966!|The Rolling Stones|Paint It, Black|rock
+1966|The Monkees|I'm a Believer|pop
+1966|Percy Sledge|When a Man Loves a Woman|soul-rnb
+1967!|Aretha Franklin|Respect|soul-rnb
+1967|Procol Harum|A Whiter Shade of Pale|rock
+1967!|The Doors|Light My Fire|rock
+1967|Van Morrison|Brown Eyed Girl|rock
+1967|Jimi Hendrix|Purple Haze|rock
+1967|Louis Armstrong|What a Wonderful World|pop
+1967|Marvin Gaye & Tammi Terrell|Ain't No Mountain High Enough|soul-rnb
+1968|The Beatles|Hey Jude|rock
+1968|Otis Redding|(Sittin' On) The Dock of the Bay|soul-rnb
+1968|Steppenwolf|Born to Be Wild|rock
+1968|Simon & Garfunkel|Mrs. Robinson|pop
+1968!|Marvin Gaye|I Heard It Through the Grapevine|soul-rnb
+1969|David Bowie|Space Oddity|rock
+1969|Creedence Clearwater Revival|Bad Moon Rising|rock
+1969|Creedence Clearwater Revival|Fortunate Son|rock
+1969|Neil Diamond|Sweet Caroline|pop
+1969|The Jackson 5|I Want You Back|soul-rnb
+1969|The Archies|Sugar, Sugar|pop
+1969|Frank Sinatra|My Way|pop
+1969|Led Zeppelin|Whole Lotta Love|rock
+1969!|Shocking Blue|Venus|rock
+1970!|Simon & Garfunkel|Bridge over Troubled Water|pop
+1970|Black Sabbath|Paranoid|rock
+1970|The Beatles|Let It Be|rock
+1970|The Jackson 5|ABC|soul-rnb
+1971|John Lennon|Imagine|pop
+1971|Led Zeppelin|Stairway to Heaven|rock
+1971|Bill Withers|Ain't No Sunshine|soul-rnb
+1971|John Denver|Take Me Home, Country Roads|pop
+1971|Marvin Gaye|What's Going On|soul-rnb
+1971!|T. Rex|Get It On|rock
+1972|Bill Withers|Lean on Me|soul-rnb
+1972|Elton John|Rocket Man|rock
+1972|Stevie Wonder|Superstition|soul-rnb
+1972!|Deep Purple|Smoke on the Water|rock
+1972|Carly Simon|You're So Vain|pop
+1973|Elton John|Goodbye Yellow Brick Road|rock
+1973|Dolly Parton|Jolene|pop
+1973|Pink Floyd|Money|rock
+1973|Bob Dylan|Knockin' on Heaven's Door|rock
+1974|ABBA|Waterloo|pop
+1974|Lynyrd Skynyrd|Sweet Home Alabama|rock
+1974|Carl Douglas|Kung Fu Fighting|dance
+1974|Bachman-Turner Overdrive|You Ain't Seen Nothing Yet|rock
+1974|Barry White|You're the First, the Last, My Everything|soul-rnb,dance
+1974|George McCrae|Rock Your Baby|dance
+1975|Queen|Bohemian Rhapsody|rock
+1975|Bruce Springsteen|Born to Run|rock
+1975|KC & The Sunshine Band|That's the Way (I Like It)|dance
+1975|Aerosmith|Walk This Way|rock
+1975|ABBA|SOS|pop
+1976|ABBA|Dancing Queen|pop,dance
+1976|Boston|More Than a Feeling|rock
+1976|Candi Staton|Young Hearts Run Free|dance,soul-rnb
+1976|Wild Cherry|Play That Funky Music|soul-rnb,dance
+1976!|Boney M.|Daddy Cool|dance
+1976!|Eagles|Hotel California|rock
+1977|Bee Gees|Stayin' Alive|dance
+1977|Fleetwood Mac|Dreams|rock
+1977|Donna Summer|I Feel Love|dance
+1977|Queen|We Will Rock You|rock
+1977|David Bowie|"Heroes"|rock
+1977|Iggy Pop|The Passenger|rock
+1978|Gloria Gaynor|I Will Survive|dance
+1978|Village People|Y.M.C.A.|dance
+1978|Blondie|Heart of Glass|pop,dance
+1978!|Dire Straits|Sultans of Swing|rock
+1978|Boney M.|Rasputin|dance
+1978!|Kate Bush|Wuthering Heights|pop
+1978|Chic|Le Freak|dance
+1978|Earth, Wind & Fire|September|soul-rnb,dance
+1979!|Michael Jackson|Don't Stop 'Til You Get Enough|pop,dance
+1979|The Buggles|Video Killed the Radio Star|pop
+1979|AC/DC|Highway to Hell|rock
+1979|The Clash|London Calling|rock
+1979!|Pink Floyd|Another Brick in the Wall, Pt. 2|rock
+1979|ABBA|Gimme! Gimme! Gimme! (A Man After Midnight)|pop,dance
+1979|Sister Sledge|We Are Family|dance
+1979|Earth, Wind & Fire|Boogie Wonderland|dance,soul-rnb
+1980|AC/DC|Back in Black|rock
+1980|Queen|Another One Bites the Dust|rock
+1980|Joy Division|Love Will Tear Us Apart|rock
+1980|Lipps Inc.|Funkytown|dance
+1980!|Diana Ross|Upside Down|dance
+1980|Dolly Parton|9 to 5|pop
+1980|Motörhead|Ace of Spades|rock
+1981|Soft Cell|Tainted Love|pop
+1981|Journey|Don't Stop Believin'|rock
+1981|Kim Wilde|Kids in America|pop
+1981|The Human League|Don't You Want Me|pop
+1981|Phil Collins|In the Air Tonight|pop,rock
+1981|Rick James|Super Freak|soul-rnb
+1982|Michael Jackson|Billie Jean|pop
+1982|Toto|Africa|pop,rock
+1982|Survivor|Eye of the Tiger|rock
+1982|Culture Club|Do You Really Want to Hurt Me|pop
+1982|Grandmaster Flash & The Furious Five|The Message|hip-hop
+1982|Marvin Gaye|Sexual Healing|soul-rnb
+1982|Dexys Midnight Runners|Come On Eileen|pop
+1983|Eurythmics|Sweet Dreams (Are Made of This)|pop
+1983|The Police|Every Breath You Take|rock
+1983|David Bowie|Let's Dance|pop,rock
+1983!|Cyndi Lauper|Girls Just Want to Have Fun|pop
+1983|New Order|Blue Monday|dance
+1983|Billy Idol|Rebel Yell|rock
+1983|Lionel Richie|All Night Long (All Night)|pop
+1984|Wham!|Wake Me Up Before You Go-Go|pop
+1984|Prince|When Doves Cry|pop
+1984!|Prince|Purple Rain|pop,rock
+1984|Bruce Springsteen|Born in the U.S.A.|rock
+1984!|Queen|Radio Ga Ga|rock
+1984|Alphaville|Forever Young|pop
+1984!|Bryan Adams|Summer of '69|rock
+1984|Madonna|Like a Virgin|pop
+1984|Foreigner|I Want to Know What Love Is|rock
+1984|Tina Turner|What's Love Got to Do with It|pop
+1984|Bronski Beat|Smalltown Boy|pop,dance
+1985!|a-ha|Take On Me|pop
+1985|Simple Minds|Don't You (Forget About Me)|rock
+1985|Tears for Fears|Everybody Wants to Rule the World|pop
+1985|Whitney Houston|How Will I Know|pop
+1985|Kate Bush|Running Up That Hill (A Deal with God)|pop
+1985|Dire Straits|Money for Nothing|rock
+1985|Madonna|Into the Groove|pop,dance
+1986|Bon Jovi|Livin' on a Prayer|rock
+1986|Europe|The Final Countdown|rock
+1986!|Run-D.M.C.|It's Tricky|hip-hop
+1986!|Beastie Boys|(You Gotta) Fight for Your Right (To Party!)|hip-hop,rock
+1986|Prince|Kiss|pop
+1986|Peter Gabriel|Sledgehammer|rock
+1986|Cameo|Word Up!|soul-rnb
+1987|Rick Astley|Never Gonna Give You Up|pop,dance
+1987|Whitney Houston|I Wanna Dance with Somebody (Who Loves Me)|pop,dance
+1987|Guns N' Roses|Sweet Child o' Mine|rock
+1987|U2|With or Without You|rock
+1987|Michael Jackson|Smooth Criminal|pop|2bCQHF9gdG5BNDVuEIEnNk
+1987|George Michael|Faith|pop
+1987|INXS|Need You Tonight|rock
+1987|Fleetwood Mac|Everywhere|pop
+1988|Tracy Chapman|Fast Car|rock
+1988!|Bobby McFerrin|Don't Worry Be Happy|pop
+1988!|Bobby Brown|My Prerogative|soul-rnb
+1988|N.W.A|Straight Outta Compton|hip-hop
+1988|The Proclaimers|I'm Gonna Be (500 Miles)|rock
+1989|Madonna|Like a Prayer|pop
+1989|The B-52's|Love Shack|rock,dance
+1989|Technotronic|Pump Up the Jam|dance
+1989|Black Box|Ride on Time|dance
+1989|Tom Petty|Free Fallin'|rock
+1989|Depeche Mode|Personal Jesus|pop,rock
+1990|MC Hammer|U Can't Touch This|hip-hop
+1990|Vanilla Ice|Ice Ice Baby|hip-hop
+1990|Sinéad O'Connor|Nothing Compares 2 U|pop
+1990|Madonna|Vogue|pop,dance
+1990|Snap!|The Power|dance
+1990|Deee-Lite|Groove Is in the Heart|dance
+1990|Depeche Mode|Enjoy the Silence|pop
+1991|Nirvana|Smells Like Teen Spirit|rock
+1991|R.E.M.|Losing My Religion|rock
+1991|Metallica|Enter Sandman|rock
+1991|Queen|The Show Must Go On|rock
+1991|Michael Jackson|Black or White|pop
+1991!|Red Hot Chili Peppers|Under the Bridge|rock
+1991|Massive Attack|Unfinished Sympathy|dance,soul-rnb
+1992|Whitney Houston|I Will Always Love You|pop
+1992!|Dr. Dre|Nuthin' but a "G" Thang|hip-hop
+1992|House of Pain|Jump Around|hip-hop
+1992|Rage Against the Machine|Killing in the Name|rock
+1992|Snap!|Rhythm Is a Dancer|dance
+1992|Ace of Base|All That She Wants|pop
+1992|Radiohead|Creep|rock
+1992|Sir Mix-a-Lot|Baby Got Back|hip-hop
+1993!|Haddaway|What Is Love|dance
+1993|4 Non Blondes|What's Up?|rock
+1993|Meat Loaf|I'd Do Anything for Love (But I Won't Do That)|rock
+1993|Culture Beat|Mr. Vain|dance
+1993!|Snoop Dogg|Who Am I (What's My Name)?|hip-hop
+1993|The Cranberries|Linger|rock
+1993!|Wu-Tang Clan|C.R.E.A.M.|hip-hop
+1993!|Corona|The Rhythm of the Night|dance
+1994|The Cranberries|Zombie|rock
+1994|Mariah Carey|All I Want for Christmas Is You|pop
+1994|Oasis|Live Forever|rock
+1994|Warren G, Nate Dogg|Regulate|hip-hop
+1994|The Notorious B.I.G.|Juicy|hip-hop
+1994|Green Day|Basket Case|rock
+1994|Blur|Girls & Boys|rock
+1994!|TLC|Waterfalls|soul-rnb
+1995|Oasis|Wonderwall|rock
+1995|Coolio|Gangsta's Paradise|hip-hop
+1995!|Alanis Morissette|Ironic|rock
+1995|Pulp|Common People|rock
+1995!|2Pac, Dr. Dre|California Love|hip-hop
+1995|Robert Miles|Children|dance
+1995|Everything But the Girl|Missing|dance,pop
+1995!|Faithless|Insomnia|dance
+1996|Spice Girls|Wannabe|pop
+1996!|Fugees|Killing Me Softly With His Song|hip-hop,soul-rnb
+1996|The Prodigy|Firestarter|dance
+1996|Backstreet Boys|Quit Playing Games (With My Heart)|pop
+1996|Jamiroquai|Virtual Insanity|soul-rnb,dance
+1996|No Doubt|Don't Speak|rock,pop
+1997|Aqua|Barbie Girl|pop,dance
+1997|Natalie Imbruglia|Torn|pop
+1997|The Verve|Bitter Sweet Symphony|rock
+1997|Céline Dion|My Heart Will Go On|pop
+1997|Daft Punk|Around the World|dance
+1997!|Hanson|MMMBop|pop
+1997|Chumbawamba|Tubthumping|rock,pop
+1997!|The Notorious B.I.G.|Hypnotize|hip-hop
+1998|Britney Spears|...Baby One More Time|pop
+1998|Cher|Believe|pop,dance
+1998|Stardust|Music Sounds Better with You|dance
+1998|The Goo Goo Dolls|Iris|rock|6Qyc6fS4DsZjB2mRW9DsQs
+1998!|The Offspring|Pretty Fly (For a White Guy)|rock
+1998|Fatboy Slim|The Rockafeller Skank|dance
+1999|Backstreet Boys|I Want It That Way|pop
+1999|Ricky Martin|Livin' la Vida Loca|pop
+1999|TLC|No Scrubs|soul-rnb
+1999!|Lou Bega|Mambo No. 5 (A Little Bit of...)|pop,dance
+1998!|Eiffel 65|Blue (Da Ba Dee)|dance
+1999|Red Hot Chili Peppers|Californication|rock
+1999|Eminem|My Name Is|hip-hop
+1999!|blink-182|All the Small Things|rock
+1999!|Moby|Porcelain|dance
+2000|Eminem|The Real Slim Shady|hip-hop
+2000!|Britney Spears|Oops!... I Did It Again|pop
+2000|Daft Punk|One More Time|dance
+2000!|Destiny's Child|Independent Women, Pt. 1|soul-rnb,pop
+2000|Coldplay|Yellow|rock
+2000!|Linkin Park|In the End|rock
+2000|Baha Men|Who Let the Dogs Out|pop,dance
+2000|Modjo|Lady (Hear Me Tonight)|dance
+2000|Papa Roach|Last Resort|rock
+2000|Outkast|Ms. Jackson|hip-hop
+2001|Kylie Minogue|Can't Get You Out of My Head|pop,dance
+2001|Shakira|Whenever, Wherever|pop
+2001|Destiny's Child|Survivor|soul-rnb,pop
+2001|Alicia Keys|Fallin'|soul-rnb
+2001|Gorillaz|Clint Eastwood|hip-hop,rock
+2001|Mary J. Blige|Family Affair|soul-rnb
+2001|System Of A Down|Chop Suey!|rock
+2001|The Strokes|Last Nite|rock
+2002|Eminem|Lose Yourself|hip-hop
+2002|Nelly|Hot in Herre|hip-hop
+2002|Avril Lavigne|Complicated|pop,rock
+2002|Vanessa Carlton|A Thousand Miles|pop
+2002|Coldplay|The Scientist|rock
+2002|Justin Timberlake|Cry Me a River|pop
+2002!|Maroon 5|This Love|pop,rock
+2003|OutKast|Hey Ya!|hip-hop,pop
+2003|Beyoncé, JAY-Z|Crazy in Love|soul-rnb,pop
+2003|The White Stripes|Seven Nation Army|rock
+2003!|50 Cent|In Da Club|hip-hop
+2003|Evanescence|Bring Me to Life|rock
+2003!|Britney Spears|Toxic|pop,dance
+2003|The Killers|Mr. Brightside|rock
+2003|O-Zone|Dragostea Din Tei|dance
+2004|Usher, Lil Jon, Ludacris|Yeah!|soul-rnb,hip-hop|5rb9QrpfcKFHM1EUbSIurX
+2004|Green Day|Boulevard of Broken Dreams|rock
+2004|Franz Ferdinand|Take Me Out|rock
+2004|Kelly Clarkson|Since U Been Gone|pop,rock
+2004|Eric Prydz|Call on Me|dance
+2004|Snoop Dogg, Pharrell Williams|Drop It Like It's Hot|hip-hop
+2004!|Gwen Stefani|Hollaback Girl|pop,hip-hop
+2004!|James Blunt|You're Beautiful|pop
+2005|Gorillaz|Feel Good Inc.|hip-hop,rock
+2005|Madonna|Hung Up|pop,dance
+2005|The Pussycat Dolls|Don't Cha|pop,soul-rnb
+2005|Arctic Monkeys|I Bet You Look Good on the Dancefloor|rock
+2005|Bob Sinclar|Love Generation|dance
+2005|Kanye West, Jamie Foxx|Gold Digger|hip-hop|1PS1QMdUqOal0ai3Gt7sDQ
+2005|Fall Out Boy|Sugar, We're Goin Down|rock
+2006|Shakira, Wyclef Jean|Hips Don't Lie|pop|3ZFTkvIE7kyPt6Nu3PEa7V
+2006|Amy Winehouse|Rehab|soul-rnb
+2006|Gnarls Barkley|Crazy|soul-rnb
+2006|Justin Timberlake, Timbaland|SexyBack|pop,dance|0O45fw2L5vsWpdsOdXwNAR
+2006|Snow Patrol|Chasing Cars|rock
+2006|My Chemical Romance|Welcome to the Black Parade|rock
+2006|Scissor Sisters|I Don't Feel Like Dancin'|pop,dance
+2007|Rihanna, JAY-Z|Umbrella|pop,soul-rnb
+2007|Timbaland, OneRepublic|Apologize|pop
+2007|Leona Lewis|Bleeding Love|pop
+2007|Kanye West|Stronger|hip-hop
+2007|Alicia Keys|No One|soul-rnb
+2007|Foo Fighters|The Pretender|rock
+2007|Justice|D.A.N.C.E.|dance
+2007|Mika|Grace Kelly|pop
+2008|Lady Gaga, Colby O'Donis|Just Dance|pop,dance|2x7MyWybabEz6Y6wvHuwGE
+2008|Lady Gaga|Poker Face|pop,dance
+2008|Coldplay|Viva la Vida|rock,pop
+2008|Beyoncé|Single Ladies (Put a Ring on It)|soul-rnb,pop
+2008|Katy Perry|I Kissed a Girl|pop
+2008|Kings of Leon|Sex on Fire|rock
+2008|Kid Cudi|Day 'n' Nite|hip-hop
+2008|Jason Mraz|I'm Yours|pop
+2009|The Black Eyed Peas|I Gotta Feeling|pop,dance
+2009|Lady Gaga|Bad Romance|pop,dance
+2009!|JAY-Z, Alicia Keys|Empire State Of Mind|hip-hop|2igwFfvr1OAGX9SKDCPBwO
+2009!|Kesha|TiK ToK|pop,dance
+2009|David Guetta, Akon|Sexy Bitch|dance
+2009|Muse|Uprising|rock
+2009|Stromae|Alors on danse|dance
+2010|Adele|Rolling in the Deep|pop,soul-rnb
+2010|Bruno Mars|Just the Way You Are|pop
+2010|Shakira, Freshlyground|Waka Waka (This Time for Africa)|pop|2Cd9iWfcOpGDHLz6tVA3G4
+2010|Katy Perry|Firework|pop
+2010|Rihanna|Only Girl (In the World)|pop,dance
+2010|CeeLo Green|Forget You|soul-rnb,pop
+2010|Eminem, Rihanna|Love the Way You Lie|hip-hop|15JINEqzVMv3SvJTAXAKED
+2010!|Robyn|Dancing On My Own|pop,dance
+2010|Foster The People|Pumped Up Kicks|rock,pop
+2011!|LMFAO, Lauren Bennett, GoonRock|Party Rock Anthem|dance|0IkKz2J93C94Ei4BvDop7P
+2011|Adele|Someone Like You|pop
+2011!|Gotye, Kimbra|Somebody That I Used To Know|pop|4wCmqSrbyCgxEXROQE6vtV
+2011|Avicii|Levels|dance
+2011|Maroon 5, Christina Aguilera|Moves Like Jagger|pop
+2011|Lana Del Rey|Video Games|pop
+2011|Rihanna, Calvin Harris|We Found Love|pop,dance|6qn9YLKt13AGvpq9jfO8py
+2011|M83|Midnight City|dance,rock
+2011|Carly Rae Jepsen|Call Me Maybe|pop
+2012|PSY|Gangnam Style|dance,pop
+2011!|fun., Janelle Monáe|We Are Young|pop
+2012|Imagine Dragons|Radioactive|rock
+2012|Loreen|Euphoria|dance,pop
+2012|Swedish House Mafia, John Martin|Don't You Worry Child|dance|2V65y3PX4DkRhy1djlxd9p
+2012|The Lumineers|Ho Hey|rock
+2012|Kendrick Lamar|Swimming Pools (Drank)|hip-hop
+2013|Daft Punk, Pharrell Williams, Nile Rodgers|Get Lucky|dance,pop|69kOkLUCkxIZYexIgSG8rq
+2013|Avicii|Wake Me Up|dance
+2013|Pharrell Williams|Happy|pop,soul-rnb
+2013|Lorde|Royals|pop
+2013|Miley Cyrus|Wrecking Ball|pop
+2013|Arctic Monkeys|Do I Wanna Know?|rock
+2013|Hozier|Take Me to Church|rock,soul-rnb
+2013|John Legend|All of Me|soul-rnb,pop
+2013|OneRepublic|Counting Stars|pop,rock
+2013!|George Ezra|Budapest|pop
+2014|Mark Ronson, Bruno Mars|Uptown Funk|pop,soul-rnb
+2014|Taylor Swift|Shake It Off|pop
+2014|Taylor Swift|Blank Space|pop
+2014|Sia|Chandelier|pop
+2014|Meghan Trainor|All About That Bass|pop
+2014!|Ed Sheeran|Thinking out Loud|pop
+2014!|Sam Smith|Stay With Me|pop,soul-rnb
+2014!|Walk the Moon|Shut Up and Dance|rock,pop
+2015|Adele|Hello|pop
+2015!|Justin Bieber|Sorry|pop,dance
+2015|The Weeknd|Can't Feel My Face|pop,soul-rnb
+2015|Major Lazer, DJ Snake, MØ|Lean On|dance
+2015|Drake|Hotline Bling|hip-hop,soul-rnb
+2015|Kendrick Lamar|Alright|hip-hop
+2015|Twenty One Pilots|Stressed Out|rock,pop
+2015|Tame Impala|The Less I Know the Better|rock
+2016|The Chainsmokers, Halsey|Closer|dance,pop
+2016|Rihanna, Drake|Work|soul-rnb,dance|72TFWvU3wUYdUuxejTTIzt
+2016|Drake|One Dance|hip-hop,dance
+2016!|Justin Timberlake|CAN'T STOP THE FEELING!|pop,dance|1WkMMavIMc4JZ8cfMmxHkI
+2016|The Weeknd, Daft Punk|Starboy|pop,soul-rnb
+2016|Rag'n'Bone Man|Human|soul-rnb
+2016|Bruno Mars|24K Magic|pop,soul-rnb
+2017|Ed Sheeran|Shape of You|pop
+2017|Luis Fonsi, Daddy Yankee|Despacito|pop
+2017!|Kendrick Lamar|HUMBLE.|hip-hop
+2017|Dua Lipa|New Rules|pop,dance
+2017|Portugal. The Man|Feel It Still|rock
+2017!|Post Malone, 21 Savage|rockstar|hip-hop
+2017|Harry Styles|Sign of the Times|pop,rock
+2018|Lady Gaga, Bradley Cooper|Shallow|pop
+2018!|Ariana Grande|thank u, next|pop
+2018!|Childish Gambino|This Is America|hip-hop
+2018|Drake|God's Plan|hip-hop
+2018!|Travis Scott|SICKO MODE|hip-hop
+2018|Calvin Harris, Dua Lipa|One Kiss|dance
+2018|Dean Lewis|Be Alright|pop
+2018|Imagine Dragons|Natural|rock
+2018!|Lil Nas X|Old Town Road|hip-hop
+2019!|Billie Eilish|bad guy|pop
+2019|Lizzo|Juice|pop,soul-rnb
+2019|Lewis Capaldi|Before You Go|pop
+2019|The Weeknd|Blinding Lights|pop,dance
+2019|Tones And I|Dance Monkey|pop,dance
+2019|Dua Lipa|Don't Start Now|pop,dance
+2019|Harry Styles|Watermelon Sugar|pop
+2019|Shawn Mendes, Camila Cabello|Señorita|pop
+2019|Duncan Laurence|Arcade|pop
+2020|BTS|Dynamite|pop,dance
+2020|Dua Lipa|Levitating|pop,dance
+2020|Megan Thee Stallion|Savage|hip-hop
+2020|Miley Cyrus|Midnight Sky|pop
+2020|Joel Corry, MNEK|Head & Heart|dance
+2020|Glass Animals|Heat Waves|pop,rock
+2020|Cardi B, Megan Thee Stallion|WAP|hip-hop
+2021!|Olivia Rodrigo|drivers license|pop
+2021!|Olivia Rodrigo|good 4 u|pop,rock
+2021|Lil Nas X|MONTERO (Call Me By Your Name)|hip-hop,pop
+2021!|Måneskin|ZITTI E BUONI|rock
+2021!|Adele|Easy On Me|pop
+2021|Bruno Mars, Anderson .Paak, Silk Sonic|Leave the Door Open|soul-rnb
+2021|Ed Sheeran|Bad Habits|pop,dance
+2022|Harry Styles|As It Was|pop
+2022!|Beyoncé|BREAK MY SOUL|dance,soul-rnb
+2022|Lizzo|About Damn Time|pop,soul-rnb
+2022|Taylor Swift|Anti-Hero|pop
+2022|David Guetta, Bebe Rexha|I'm Good (Blue)|dance
+2022|Steve Lacy|Bad Habit|soul-rnb
+2022|Sam Smith, Kim Petras|Unholy|pop,dance
+2022!|SZA|Kill Bill|soul-rnb
+2023|Miley Cyrus|Flowers|pop
+2023!|Dua Lipa|Dance The Night|pop,dance
+2023!|Doja Cat|Paint The Town Red|hip-hop
+2023|Loreen|Tattoo|pop,dance
+2023!|Olivia Rodrigo|vampire|pop,rock
+2023!|The Beatles|Now And Then|rock
+2023|Kylie Minogue|Padam Padam|pop,dance
+2023!|Tate McRae|greedy|pop
+2024|Sabrina Carpenter|Espresso|pop,dance
+2024!|Billie Eilish|BIRDS OF A FEATHER|pop
+2024|Chappell Roan|Good Luck, Babe!|pop
+2024|Kendrick Lamar|Not Like Us|hip-hop
+2024!|Beyoncé|TEXAS HOLD 'EM|pop
+2024|Shaboozey|A Bar Song (Tipsy)|hip-hop
+2024!|Lady Gaga, Bruno Mars|Die With A Smile|pop
+2024|Joost|Europapa|dance
+2024!|ROSÉ, Bruno Mars|APT.|pop,rock

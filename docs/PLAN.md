@@ -1,6 +1,8 @@
 # Multi Hits: concept and plan
 
-Status: draft, 2026-12-26. Items marked **(assumption)** have not been confirmed.
+Status: 2026-12-27. The game is built (phases 0, 2, 3 and most of 4) and plays in browsers. Playing
+music on a real phone (phase 1) has **not** been tried yet. How it is built, step by step, is in
+[BUILD.md](BUILD.md), which wins where the two differ. Items marked **(assumption)** have not been confirmed.
 
 ## The game
 
@@ -10,10 +12,10 @@ installed Spotify app. Everyone else joins with a room code and plays on their o
 Core round:
 
 1. The app picks a song from the chosen mix, and the jukebox plays it.
-2. The active player drags the song into place on their own timeline.
+2. The active player taps the gap where the song belongs on their own timeline.
 3. Other players can challenge the placement by betting a token on a different spot.
 4. Reveal: year, title and artist. A correct placement keeps the song.
-5. The first player to 10 songs wins.
+5. The first player to reach the chosen number of songs wins.
 
 ### Ideas beyond the board game
 
@@ -71,14 +73,17 @@ Accept the terms, save, and add test players under User Management.
 We keep our own list: title, artist, **original** release year, genre and Spotify track ID.
 Spotify's album dates are unreliable for this, because remasters and compilations carry later years.
 
-- Start with about 200 hand-checked songs across decades and genres.
-- Grow it from an open source such as MusicBrainz. Check its licence and how many songs carry
-  Spotify links first. **(assumption)**
-- Main quality risk: remasters and compilations carry the wrong year. Validate every entry.
+- The list holds 476 well-known songs from 1954 to 2024, written by hand in
+  `packages/catalog/scripts/hits.txt`.
+- `build-songs` checks each year with Wikidata and finds Spotify links through Wikidata and
+  ListenBrainz (both CC0). Years they disagree on were decided by hand and carry a `!`.
+- The year is that of the first release, as a single or on an album, whichever came first.
+- Not checked: whether every link plays in every country, and whether a compilation holds a later
+  recording. Remove a song from the list when that shows up.
 
 ## Technology
 
-See [decision 1](decisions/0001-expo-typescript-monorepo.md). Only `apps/mobile` exists so far.
+See [decision 1](decisions/0001-expo-typescript-monorepo.md).
 
 - TypeScript monorepo with pnpm
 - `apps/mobile`: Expo (React Native), iOS and Android, using development builds because the
@@ -112,17 +117,24 @@ Done when results are recorded and we decide whether to continue with the SDK.
 
 ### 2. Game on one phone
 
+Status: built; no group has played it yet.
+
 Game rules, the first 200 songs, decade and genre choice, and pass-and-play with a timeline.
 
 Done when a group can finish a real game. Decide here whether it is fun enough to continue.
 
 ### 3. Everyone on their own phone
 
+Status: built and tested with several browsers; not yet with real phones.
+
 Room codes, live state, jukebox role, challenges and reconnecting after a dropped connection.
 
 Done when four phones finish a game, including one that drops out and returns.
 
 ### 4. Make it personal
+
+Status: favourites, taste mix, "Whose song?" and filling favourites from Spotify are built. Mixes from
+listening history and playlists are not.
 
 Mixes from Spotify history and playlists, taste mix for everyone else, "Whose song is this?", a larger catalogue, and the everyone-guesses mode polished.
 

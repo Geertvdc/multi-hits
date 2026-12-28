@@ -8,12 +8,13 @@ Expo app for iOS and Android. The root `AGENTS.md` also applies.
   config plugin.
 - Add packages with `npx @expo/agent-cli install <package>`, which picks versions that fit the SDK.
 - ESLint stays on version 9 until the plugins in `eslint-config-expo` support version 10.
-- There is one screen and no router yet. Add Expo Router when a second screen is needed.
+- Routes live in `src/app` and stay thin; screens live in feature folders. The app also runs on the web.
+- Colours, type and spacing come from `src/theme`; shared components from `src/ui`.
 - Tests sit next to the code as `*.test.tsx`. `render` is async, so await it.
 - The app identifier `com.geertvdc.multihits` and the scheme `multihits` must match the
   Spotify app registration. Changing one side alone breaks sign-in.
 - Spotify needs a real phone build (`pnpm --filter @multi-hits/mobile ios --device`); it cannot run
-  in Expo Go or a simulator. Only `src/playback/spotify.ts` may import the Spotify package.
+  in Expo Go or a simulator. Only files in `src/playback` may import the Spotify package.
 - After changing dependencies, run `npx expo-doctor` here.
 
 <!-- BEGIN EXPO AGENT CLI MANAGED BLOCK -->

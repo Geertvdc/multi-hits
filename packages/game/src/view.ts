@@ -1,0 +1,90 @@
+import { awardsFor } from './awards';
+import { allowedActions } from './permissions';
+import { settle } from './session';
+import {
+  canAnswer,
+  findPlayer,
+  freeSlots,
+  isOver,
+  scoreOf,
+  type Session,
+  type SessionPlayer,
+  type ViewContext,
+} from './state';
+import type { SessionView } from './types';
+
+/**
+ * What one viewer may know at `context.now`. Every field is copied by name, so a secret that is added
+ * to the session later does not slip through.
+ */
+export function viewFor(
+  stored: Session,
+  viewerId: string | null,
+  context: ViewContext,
+): SessionView {
+  const session = settle(stored, context.now);
+  const viewer = findPlayer(session, viewerId);
+  const isRevealed = session.phase === 'revealed';
+  const can = allowedActions(session, viewerId, context);
+
+  return {
+    settings: session.settings,
+    round: session.round,
+    turn: session.turn,
+    songsLeft: session.deck.length,
+    phase: session.phase,
+    you: viewer?.id ?? null,
+    can,
+    players: session.players.map((player) => ({
+      id: player.id,
+      name: player.name,
+      score: scoreOf(session, player),
+      tokens: player.tokens,
+      timeline: player.timeline,
+      answered: isDone(session, player),
+      online: player.offlineSince === null,
+    })),
+    activePlayerId: session.activePlayerId,
+    openSlots: can.includes('place') || can.includes('challenge') ? freeSlots(session) : [],
+    placement: session.placement,
+    challenges: session.challenges,
+    yourAnswer: viewer ? answerOf(session, viewer.id) : null,
+    song: isRevealed ? session.song : null,
+    results: isRevealed ? session.results : [],
+    songWinnerId: isRevealed ? session.songWinnerId : null,
+    ownerIds: isRevealed ? session.ownerIds : [],
+    bonusAwarded: session.bonusAwarded,
+    deadlineAt: session.deadlineAt,
+    serverNow: context.now,
+    winnerIds: session.winnerIds,
+    endReason: session.endReason,
+    awards: isOver(session)
+      ? awardsFor(
+          session.settings.mode,
+          session.players.map((player) => ({
+            id: player.id,
+            score: scoreOf(session, player),
+            isWinner: session.winnerIds.includes(player.id),
+          })),
+          session.history,
+        )
+      : [],
+  };
+}
+
+function isDone(session: Session, player: SessionPlayer): boolean {
+  if (session.settings.mode === 'timeline' && session.phase === 'answering' && !isOver(session)) {
+    // The others can still bet once the song has a place, unless they have no tokens.
+    return player.id !== session.activePlayerId && player.tokens === 0;
+  }
+  return !canAnswer(session, player);
+}
+
+function answerOf(session: Session, id: string): number | string | null {
+  if (id === session.activePlayerId) return session.placement;
+  return (
+    session.challenges.find(({ playerId }) => playerId === id)?.slot ??
+    session.answers.find(({ playerId }) => playerId === id)?.answer ??
+    null
+  );
+}

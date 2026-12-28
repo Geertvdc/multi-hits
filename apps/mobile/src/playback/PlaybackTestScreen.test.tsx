@@ -1,17 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import type { Playback } from './playback';
+import { createFakePlayback } from './fake-playback';
 import { PlaybackTestScreen } from './PlaybackTestScreen';
 import { testSongs } from './test-songs';
 
-function fakePlayback(): jest.Mocked<Playback> {
-  return {
-    play: jest.fn().mockResolvedValue(undefined),
-    pause: jest.fn().mockResolvedValue(undefined),
-    resume: jest.fn().mockResolvedValue(undefined),
-    currentUri: jest.fn().mockResolvedValue(testSongs[0].uri),
-    disconnect: jest.fn().mockResolvedValue(undefined),
-  };
+function fakePlayback() {
+  const playback = createFakePlayback();
+  playback.currentUri.mockResolvedValue(testSongs[0].uri);
+  return playback;
 }
 
 test('keeps the song secret while it plays, until the reveal', async () => {
